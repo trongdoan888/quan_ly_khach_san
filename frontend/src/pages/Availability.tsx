@@ -34,8 +34,6 @@ const Availability: React.FC = () => {
         number_of_guests: numberOfGuests,
       });
       
-      console.log('Availability response:', response);
-      console.log('Available rooms:', response.available_rooms);
       
       setAvailableRooms(response.available_rooms);
       setSearched(true);

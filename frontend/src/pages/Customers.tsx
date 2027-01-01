@@ -62,7 +62,7 @@ const Customers: React.FC = () => {
       email: customer.email,
       phone: customer.phone,
       address: customer.address,
-      government_id_number: customer.government_id_number,
+      government_id_number: '', // write-only on the server
     });
     setShowModal(true);
   };
@@ -87,7 +87,8 @@ const Customers: React.FC = () => {
     e.preventDefault();
     try {
       if (editingCustomer) {
-        await customerService.updateCustomer(editingCustomer.customer_id, formData);
+        const { government_id_number, ...rest } = formData;
+        await customerService.updateCustomer(editingCustomer.customer_id, government_id_number ? formData : rest);
         addToast('success', 'Customer updated successfully');
       } else {
         await customerService.createCustomer(formData);
@@ -228,19 +229,6 @@ const Customers: React.FC = () => {
             <form onSubmit={handleSubmit}>
               <div className="modal-body">
                 <div className="form-group">
-                  <label className="form-label">Customer ID</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    value={formData.customer_id}
-                    onChange={(e) => setFormData({ ...formData, customer_id: e.target.value })}
-                    required
-                    disabled={!!editingCustomer}
-                    placeholder="e.g., CUST001"
-                  />
-                  {!editingCustomer && <p className="form-hint">Unique identifier for the customer</p>}
-                </div>
-                <div className="form-group">
                   <label className="form-label">Full Name</label>
                   <input
                     type="text"
@@ -291,8 +279,8 @@ const Customers: React.FC = () => {
                     className="form-input"
                     value={formData.government_id_number}
                     onChange={(e) => setFormData({ ...formData, government_id_number: e.target.value })}
-                    required
-                    placeholder="Passport, ID card, etc."
+                    required={!editingCustomer}
+                    placeholder={editingCustomer ? 'Leave blank to keep the current one' : 'Passport, ID card, etc.'}
                   />
                   <p className="form-hint">This information is sensitive and will be masked in the UI</p>
                 </div>

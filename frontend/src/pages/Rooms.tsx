@@ -4,7 +4,6 @@ import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 
 const Rooms: React.FC = () => {
-  console.log('Rooms component rendering');
   
   const [rooms, setRooms] = useState<Room[]>([]);
   const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
@@ -20,8 +19,6 @@ const Rooms: React.FC = () => {
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
 
-  console.log('Rooms component - user:', user);
-  console.log('Rooms component - isAdmin:', isAdmin);
 
   const [formData, setFormData] = useState({
     room_number: '',
@@ -34,7 +31,6 @@ const Rooms: React.FC = () => {
   });
 
   useEffect(() => {
-    console.log('Rooms component mounted');
     const loadData = async () => {
       try {
         await Promise.all([fetchRooms(), fetchRoomTypes()]);
@@ -48,19 +44,12 @@ const Rooms: React.FC = () => {
   const fetchRooms = async () => {
     try {
       setLoading(true);
-      console.log('Fetching rooms...');
       const response = await roomService.getRooms();
-      console.log('Rooms API response:', response);
-      console.log('Response type:', typeof response);
-      console.log('Is array:', Array.isArray(response));
-      console.log('Has results:', 'results' in response);
       
       // Handle different response structures
       if (Array.isArray(response)) {
-        console.log('Processing as array, length:', response.length);
         setRooms(response);
       } else if (response && typeof response === 'object' && 'results' in response) {
-        console.log('Processing as paginated response, results:', (response as any).results);
         setRooms((response as any).results);
       } else {
         console.warn('Unexpected data structure:', response);
@@ -78,12 +67,7 @@ const Rooms: React.FC = () => {
 
   const fetchRoomTypes = async () => {
     try {
-      console.log('Fetching room types...');
       const response = await roomService.getRoomTypes();
-      console.log('Room types data:', response);
-      console.log('Room types type:', typeof response);
-      console.log('Is array:', Array.isArray(response));
-      console.log('Has results:', 'results' in response);
       
       // Handle both array and paginated response
       if (Array.isArray(response)) {
@@ -111,7 +95,6 @@ const Rooms: React.FC = () => {
       if (filters.search) params.search = filters.search;
       
       const data = await roomService.getRooms(params);
-      console.log('Filtered rooms response:', data);
       // Handle different response structures
       if (Array.isArray(data)) {
         setRooms(data);
@@ -207,7 +190,6 @@ const Rooms: React.FC = () => {
   };
 
   if (loading) {
-    console.log('Showing loading spinner');
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '400px' }}>
         <div className="spinner"></div>

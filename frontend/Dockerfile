@@ -1,33 +1,14 @@
-FROM node:18-alpine as builder
+FROM node:20-alpine AS builder
 
 WORKDIR /app
-
-# Copy package files
 COPY package*.json ./
-
-# Install dependencies
 RUN npm install
-
-# Copy source code
 COPY . .
-
-# Build application
+# The browser calls the API on the same address; nginx forwards it to the backend
+ENV VITE_API_URL=/api
 RUN npm run build
 
-# Production stage - use Vite preview
-FROM node:18-alpine
-
-WORKDIR /app
-
-# Copy built files from builder
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package*.json ./
-
-# Install production dependencies only
-RUN npm install --production
-
-# Expose port
-EXPOSE 3000
-
-# Run with Vite preview (as per your scripts)
-CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0"]
+FROM nginx:1.27-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/nginx/html
+EXPOSE 80

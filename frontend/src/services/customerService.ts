@@ -38,7 +38,7 @@ export const customerService = {
   },
 
   updateCustomer: async (customer_id: string, data: Partial<CustomerFormData>): Promise<Customer> => {
-    const response = await api.put(`/customers/${customer_id}/`, data);
+    const response = await api.patch(`/customers/${customer_id}/`, data);
     return response.data;
   },
 

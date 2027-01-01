@@ -4,15 +4,14 @@ pipeline {
     environment {
         HARBOR_URL = '10.19.18.58'
         HARBOR_PROJECT = 'hotel-reservation'
-        GITEA_URL = 'https://gitea.com/sridharreddy7093/hotel-reservation-mgnt.git'
+        REPO_URL = 'https://github.com/trongdoan888/quan_ly_khach_san.git'
     }
     
     stages {
-        stage('Checkout from Gitea') {
+        stage('Checkout from GitHub') {
             steps {
                 git branch: 'main',
-                    url: "${GITEA_URL}",
-                    credentialsId: 'gitea-credentials'
+                    url: "${REPO_URL}"
             }
         }
         
@@ -35,8 +34,8 @@ pipeline {
                     usernameVariable: 'HARBOR_USER',
                     passwordVariable: 'HARBOR_PASS'
                 )]) {
-                    sh """
-                        echo ${HARBOR_PASS} | docker login ${HARBOR_URL} -u ${HARBOR_USER} --password-stdin
+                    sh '''
+                        echo "$HARBOR_PASS" | docker login ${HARBOR_URL} -u "$HARBOR_USER" --password-stdin
                         docker tag hotel-reservation-backend:${BUILD_NUMBER} ${HARBOR_URL}/${HARBOR_PROJECT}/hotel-reservation-backend:${BUILD_NUMBER}
                         docker tag hotel-reservation-frontend:${BUILD_NUMBER} ${HARBOR_URL}/${HARBOR_PROJECT}/hotel-reservation-frontend:${BUILD_NUMBER}
                         docker tag hotel-reservation-backend:${BUILD_NUMBER} ${HARBOR_URL}/${HARBOR_PROJECT}/hotel-reservation-backend:latest
@@ -45,7 +44,7 @@ pipeline {
                         docker push ${HARBOR_URL}/${HARBOR_PROJECT}/hotel-reservation-frontend:${BUILD_NUMBER}
                         docker push ${HARBOR_URL}/${HARBOR_PROJECT}/hotel-reservation-backend:latest
                         docker push ${HARBOR_URL}/${HARBOR_PROJECT}/hotel-reservation-frontend:latest
-                    """
+                    '''
                 }
             }
         }
@@ -56,12 +55,12 @@ pipeline {
                     credentialsId: 'harbor-credentials',
                     usernameVariable: 'HARBOR_USER',
                     passwordVariable: 'HARBOR_PASS'
-                )]) {
-                    sh """
-                        echo ${HARBOR_PASS} | docker login ${HARBOR_URL} -u ${HARBOR_USER} --password-stdin
-                        docker-compose pull
-                        docker-compose up -d
-                    """
+                ), file(credentialsId: 'hotel-env', variable: 'ENV_FILE')]) {
+                    sh '''
+                        echo "$HARBOR_PASS" | docker login ${HARBOR_URL} -u "$HARBOR_USER" --password-stdin
+                        docker-compose --env-file "$ENV_FILE" pull
+                        docker-compose --env-file "$ENV_FILE" up -d
+                    '''
                 }
             }
         }

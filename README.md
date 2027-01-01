@@ -619,6 +619,8 @@ Screens: reservations with source and check-in/out, room map, blockages, quotes,
 
 Run `start_backend.bat`, `start_frontend.bat` and `start_periodic.bat` (allotment release and OTA pull every 15 minutes).
 
+Docker: copy `.env.example` to `.env`, fill it in, then `docker compose up -d --build` and open http://localhost:3000. Create the first account with `docker compose exec backend python manage.py createsuperuser`, then set its role to `admin` in `/admin`. Jenkins reads the same file from a *Secret file* credential with ID `hotel-env`.
+
 OTA webhook: `POST /api/ota/webhook/<booking_com|expedia|hotels_com>/` with header `X-Signature` = HMAC-SHA256 (hex) of the raw body using the connection's webhook secret. Body fields: `ota_booking_id`, `room_type`, `check_in_date`, `check_out_date`, `number_of_guests`, `guest_name`, `guest_email`, `guest_phone`, `cancelled`.
 
 Optional settings in `backend/.env`: `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (PostgreSQL), `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (alerts by email), `VAT_RATE` (default 10).

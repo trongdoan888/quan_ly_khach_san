@@ -1,36 +1,51 @@
-version: '3.8'
+x-backend: &backend
+  image: 10.19.18.58/hotel-reservation/hotel-reservation-backend:latest
+  build: ./backend
+  restart: unless-stopped
+  environment:
+    - DEBUG=False
+    - SECRET_KEY=${SECRET_KEY:?set SECRET_KEY in .env}
+    - ALLOWED_HOSTS=${ALLOWED_HOSTS:?set ALLOWED_HOSTS in .env}
+    - DB_HOST=db
+    - DB_NAME=hotel_reservation
+    - DB_USER=postgres
+    - DB_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
 
 services:
   backend:
-    image: 10.19.18.58/hotel-reservation/hotel-reservation-backend:latest
-    ports:
-      - "8001:8000"
-    environment:
-      - DEBUG=False
-      - DB_HOST=db
-      - DB_NAME=hotel_reservation
-      - DB_USER=postgres
-      - DB_PASSWORD=postgres
+    <<: *backend
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+
+  periodic:
+    <<: *backend
+    command: python manage.py periodic --loop
+    depends_on:
+      - backend
 
   frontend:
     image: 10.19.18.58/hotel-reservation/hotel-reservation-frontend:latest
+    build: ./frontend
+    restart: unless-stopped
     ports:
       - "3000:80"
     depends_on:
       - backend
-    environment:
-      - VITE_API_URL=http://backend:8000/api
 
   db:
     image: postgres:15
+    restart: unless-stopped
     environment:
       - POSTGRES_DB=hotel_reservation
       - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hotel_reservation"]
+      interval: 5s
+      retries: 20
 
 volumes:
   postgres_data:
