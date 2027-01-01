@@ -1,5 +1,6 @@
 // One table + form screen for every simple record type; the screens are described in resources.ts.
 import React, { useCallback, useEffect, useState } from 'react';
+import { t } from '../i18n';
 import api from '../services/api';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -11,13 +12,16 @@ const rowsOf = (data: any): Row[] => (Array.isArray(data) ? data : data.results)
 
 export const errorText = (error: any): string => {
   const data = error.response?.data;
-  if (!data || typeof data !== 'object') return 'Request failed';
+  if (!data || typeof data !== 'object') return t('Request failed');
   return Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join('; ');
 };
 
+// columns holding codes that have a translation
+const ENUMS = ['status', 'refund_status', 'method', 'source', 'role', 'kind', 'action'];
+
 const show = (value: any) => {
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (typeof value === 'boolean') return value ? t('yes') : t('no');
   if (typeof value === 'object') return JSON.stringify(value);
   if (typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value)) return new Date(value).toLocaleString();
   return String(value);
@@ -61,7 +65,7 @@ const Resource: React.FC<{ config: ResourceConfig }> = ({ config }) => {
   const run = async (request: () => Promise<any>) => {
     try {
       await request();
-      addToast('success', 'Done');
+      addToast('success', t('Done'));
       setForm(null);
       load();
     } catch (error) {
@@ -79,7 +83,7 @@ const Resource: React.FC<{ config: ResourceConfig }> = ({ config }) => {
         try {
           body[f.name] = JSON.parse(v || '[]');
         } catch {
-          addToast('error', `${f.label}: invalid JSON`);
+          addToast('error', `${t(f.label)}: ${t('invalid JSON')}`);
           return;
         }
       } else {
@@ -107,8 +111,8 @@ const Resource: React.FC<{ config: ResourceConfig }> = ({ config }) => {
     if (list)
       return (
         <select className="form-select" {...common}>
-          <option value="">Select…</option>
-          {list.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+          <option value="">{t('Select…')}</option>
+          {list.map(([v, label]) => <option key={v} value={v}>{t(label)}</option>)}
         </select>
       );
     if (f.type === 'json') return <textarea className="form-textarea" rows={8} {...common} />;
@@ -120,15 +124,15 @@ const Resource: React.FC<{ config: ResourceConfig }> = ({ config }) => {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h1>{title}</h1>
+        <h1>{t(title)}</h1>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           {config.toolbar && can(config.write) && (
             <button className="btn btn-secondary" onClick={() => run(() => api.post(`/${endpoint}/${config.toolbar!.path}/`))}>
-              {config.toolbar.label}
+              {t(config.toolbar.label)}
             </button>
           )}
           {fields.length > 0 && can(config.write) && (
-            <button className="btn btn-primary" onClick={() => setForm({ ...config.defaults })}>New</button>
+            <button className="btn btn-primary" onClick={() => setForm({ ...config.defaults })}>{t('New')}</button>
           )}
         </div>
       </div>
@@ -137,33 +141,33 @@ const Resource: React.FC<{ config: ResourceConfig }> = ({ config }) => {
           <table className="table">
             <thead>
               <tr>
-                {columns.map((c) => <th key={c}>{c.replace(/_/g, ' ')}</th>)}
-                {hasRowButtons && <th>Actions</th>}
+                {columns.map((c) => <th key={c}>{t(c.replace(/_/g, ' '))}</th>)}
+                {hasRowButtons && <th>{t('Actions')}</th>}
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 && (
-                <tr><td colSpan={columns.length + 1} style={{ textAlign: 'center', padding: '2rem' }}>No records</td></tr>
+                <tr><td colSpan={columns.length + 1} style={{ textAlign: 'center', padding: '2rem' }}>{t('No records')}</td></tr>
               )}
               {rows.map((row) => (
                 <tr key={row.id}>
-                  {columns.map((c) => <td key={c}>{show(row[c])}</td>)}
+                  {columns.map((c) => <td key={c}>{ENUMS.includes(c) && row[c] ? t(row[c]) : show(row[c])}</td>)}
                   {hasRowButtons && (
                     <td>
                       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                         {actions.filter((a) => can(a.roles) && (!a.when || a.when(row))).map((a) => (
                           <button key={a.path} className="btn btn-sm btn-secondary"
                             onClick={() => run(() => api.post(`/${endpoint}/${row.id}/${a.path}/`))}>
-                            {a.label}
+                            {t(a.label)}
                           </button>
                         ))}
                         {config.editable && can(config.write) && (
-                          <button className="btn btn-sm btn-secondary" onClick={() => edit(row)}>Edit</button>
+                          <button className="btn btn-sm btn-secondary" onClick={() => edit(row)}>{t('Edit')}</button>
                         )}
                         {config.removable && can(config.write) && (
                           <button className="btn btn-sm btn-danger"
-                            onClick={() => confirm('Delete this record?') && run(() => api.delete(`/${endpoint}/${row.id}/`))}>
-                            Delete
+                            onClick={() => confirm(t('Delete this record?')) && run(() => api.delete(`/${endpoint}/${row.id}/`))}>
+                            {t('Delete')}
                           </button>
                         )}
                       </div>
@@ -177,26 +181,26 @@ const Resource: React.FC<{ config: ResourceConfig }> = ({ config }) => {
       </div>
       {(page > 1 || hasNext) && (
         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
-          <button className="btn btn-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-          <button className="btn btn-secondary" disabled={!hasNext} onClick={() => setPage(page + 1)}>Next</button>
+          <button className="btn btn-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('Previous')}</button>
+          <button className="btn btn-secondary" disabled={!hasNext} onClick={() => setPage(page + 1)}>{t('Next')}</button>
         </div>
       )}
       {form && (
         <div className="modal-overlay" onClick={() => setForm(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header"><h3>{form.id ? 'Edit' : 'New'} — {title}</h3></div>
+            <div className="modal-header"><h3>{form.id ? t('Edit') : t('New')} — {t(title)}</h3></div>
             <form onSubmit={submit}>
               <div className="modal-body">
                 {fields.map((f) => (
                   <div className="form-group" key={f.name}>
-                    <label className="form-label">{f.label}</label>
+                    <label className="form-label">{t(f.label)}</label>
                     {input(f)}
                   </div>
                 ))}
               </div>
               <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setForm(null)}>Cancel</button>
-                <button type="submit" className="btn btn-primary">Save</button>
+                <button type="button" className="btn btn-secondary" onClick={() => setForm(null)}>{t('Cancel')}</button>
+                <button type="submit" className="btn btn-primary">{t('Save')}</button>
               </div>
             </form>
           </div>

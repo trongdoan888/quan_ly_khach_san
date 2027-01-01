@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { t } from '../i18n';
 import { customerService, Customer } from '../services/customerService';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -32,7 +33,7 @@ const Customers: React.FC = () => {
       const data = await customerService.getCustomers();
       setCustomers(data.results);
     } catch (error) {
-      addToast('error', 'Failed to load customers');
+      addToast('error', t('Failed to load customers'));
     } finally {
       setLoading(false);
     }
@@ -48,7 +49,7 @@ const Customers: React.FC = () => {
       const data = await customerService.searchCustomers(searchQuery);
       setCustomers(data);
     } catch (error) {
-      addToast('error', 'Search failed');
+      addToast('error', t('Search failed'));
     } finally {
       setLoading(false);
     }
@@ -68,17 +69,17 @@ const Customers: React.FC = () => {
   };
 
   const handleDelete = async (customer_id: string) => {
-    if (!confirm('Are you sure you want to delete this customer?')) return;
+    if (!confirm(t('Are you sure you want to delete this customer?'))) return;
     
     try {
       await customerService.deleteCustomer(customer_id);
-      addToast('success', 'Customer deleted successfully');
+      addToast('success', t('Customer deleted successfully'));
       fetchCustomers();
     } catch (error: any) {
       if (error.response?.status === 403) {
-        addToast('error', 'Only admins can delete customers');
+        addToast('error', t('Only admins can delete customers'));
       } else {
-        addToast('error', 'Failed to delete customer');
+        addToast('error', t('Failed to delete customer'));
       }
     }
   };
@@ -89,17 +90,17 @@ const Customers: React.FC = () => {
       if (editingCustomer) {
         const { government_id_number, ...rest } = formData;
         await customerService.updateCustomer(editingCustomer.customer_id, government_id_number ? formData : rest);
-        addToast('success', 'Customer updated successfully');
+        addToast('success', t('Customer updated successfully'));
       } else {
         await customerService.createCustomer(formData);
-        addToast('success', 'Customer created successfully');
+        addToast('success', t('Customer created successfully'));
       }
       setShowModal(false);
       setEditingCustomer(null);
       fetchCustomers();
     } catch (error: any) {
       if (error.response?.status === 403) {
-        addToast('error', 'Only admins can create or update customers');
+        addToast('error', t('Only admins can create or update customers'));
       } else {
         const errors = error.response?.data;
         if (typeof errors === 'object') {
@@ -107,7 +108,7 @@ const Customers: React.FC = () => {
             addToast('error', `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`);
           });
         } else {
-          addToast('error', 'Failed to save customer');
+          addToast('error', t('Failed to save customer'));
         }
       }
     }
@@ -125,11 +126,11 @@ const Customers: React.FC = () => {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <div>
-          <h1 style={{ marginBottom: '0.5rem' }}>Customers</h1>
-          <p style={{ color: '#6B7280' }}>Manage your hotel customers</p>
+          <h1 style={{ marginBottom: '0.5rem' }}>{t('Customers')}</h1>
+          <p style={{ color: '#6B7280' }}>{t('Manage your hotel customers')}</p>
         </div>
         {canEdit && (<button className="btn btn-primary" onClick={() => setShowModal(true)}>
-          Add Customer
+          {t('Add Customer')}
         </button>)}
       </div>
 
@@ -140,17 +141,17 @@ const Customers: React.FC = () => {
             <input
               type="text"
               className="form-input"
-              placeholder="Search by name, email, phone, or ID..."
+              placeholder={t('Search by name, email, phone, or ID...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
               style={{ flex: 1 }}
             />
             <button className="btn btn-primary" onClick={handleSearch}>
-              Search
+              {t('Search')}
             </button>
             <button className="btn btn-secondary" onClick={() => { setSearchQuery(''); fetchCustomers(); }}>
-              Clear
+              {t('Clear')}
             </button>
           </div>
         </div>
@@ -162,12 +163,12 @@ const Customers: React.FC = () => {
           <table className="table">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Government ID</th>
-                <th>Actions</th>
+                <th>{t('ID')}</th>
+                <th>{t('Name')}</th>
+                <th>{t('Email')}</th>
+                <th>{t('Phone')}</th>
+                <th>{t('Government ID')}</th>
+                <th>{t('Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -176,8 +177,8 @@ const Customers: React.FC = () => {
                   <td colSpan={6} style={{ textAlign: 'center', padding: '2rem' }}>
                     <div className="empty-state">
                       <div className="empty-state-icon">👥</div>
-                      <div className="empty-state-text">No customers found</div>
-                      <div className="empty-state-subtext">Try a different search or add a new customer</div>
+                      <div className="empty-state-text">{t('No customers found')}</div>
+                      <div className="empty-state-subtext">{t('Try a different search or add a new customer')}</div>
                     </div>
                   </td>
                 </tr>
@@ -195,13 +196,13 @@ const Customers: React.FC = () => {
                           className="btn btn-sm btn-secondary"
                           onClick={() => handleEdit(customer)}
                         >
-                          Edit
+                          {t('Edit')}
                         </button>
                         <button
                           className="btn btn-sm btn-danger"
                           onClick={() => handleDelete(customer.customer_id)}
                         >
-                          Delete
+                          {t('Delete')}
                         </button>
                       </div>
                     </td>
@@ -218,7 +219,7 @@ const Customers: React.FC = () => {
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>{editingCustomer ? 'Edit Customer' : 'Add New Customer'}</h3>
+              <h3>{editingCustomer ? t('Edit Customer') : t('Add New Customer')}</h3>
               <button
                 onClick={() => setShowModal(false)}
                 style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer' }}
@@ -229,7 +230,7 @@ const Customers: React.FC = () => {
             <form onSubmit={handleSubmit}>
               <div className="modal-body">
                 <div className="form-group">
-                  <label className="form-label">Full Name</label>
+                  <label className="form-label">{t('Full Name')}</label>
                   <input
                     type="text"
                     className="form-input"
@@ -240,7 +241,7 @@ const Customers: React.FC = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Email</label>
+                  <label className="form-label">{t('Email')}</label>
                   <input
                     type="email"
                     className="form-input"
@@ -251,7 +252,7 @@ const Customers: React.FC = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Phone</label>
+                  <label className="form-label">{t('Phone')}</label>
                   <input
                     type="tel"
                     className="form-input"
@@ -262,35 +263,35 @@ const Customers: React.FC = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Address</label>
+                  <label className="form-label">{t('Address')}</label>
                   <textarea
                     className="form-textarea"
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                     required
                     rows={3}
-                    placeholder="Full street address"
+                    placeholder={t('Full street address')}
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Government ID Number</label>
+                  <label className="form-label">{t('Government ID Number')}</label>
                   <input
                     type="text"
                     className="form-input"
                     value={formData.government_id_number}
                     onChange={(e) => setFormData({ ...formData, government_id_number: e.target.value })}
                     required={!editingCustomer}
-                    placeholder={editingCustomer ? 'Leave blank to keep the current one' : 'Passport, ID card, etc.'}
+                    placeholder={editingCustomer ? t('Leave blank to keep the current one') : t('Passport, ID card, etc.')}
                   />
-                  <p className="form-hint">This information is sensitive and will be masked in the UI</p>
+                  <p className="form-hint">{t('This information is sensitive and will be masked in the UI')}</p>
                 </div>
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  {editingCustomer ? 'Update Customer' : 'Create Customer'}
+                  {editingCustomer ? t('Update Customer') : t('Create Customer')}
                 </button>
               </div>
             </form>

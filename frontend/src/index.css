@@ -609,3 +609,20 @@ button, input, select, textarea { font-family: inherit; }
   .brand span, .nav-title, .nav a span, .who, .avatar { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Language switch */
+.topbar time { margin-left: auto; margin-right: 1rem; }
+.icon-btn.lang { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; }
+.login-form { position: relative; }
+.login-form > .lang { position: absolute; top: 1.25rem; right: 1.25rem; border-color: #DDD4C3; background: #fff; color: var(--primary); }
+
+/* Notification bell */
+.bell { position: relative; margin-right: 0.5rem; }
+.bell .icon-btn { position: relative; }
+.bell b { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--error); color: #fff; font-size: 0.625rem; line-height: 18px; }
+.bell-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 340px; max-height: 420px; overflow-y: auto; z-index: 1050; background: #fff; border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); font-size: 0.8125rem; }
+.bell-head { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0.9rem; }
+.bell-head button { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 0.75rem; }
+.bell-item { display: block; padding: 0.65rem 0.9rem; border-top: 1px solid #F0EBE1; color: var(--text); text-decoration: none; }
+.bell-item small { display: block; color: var(--text-light); }
+.bell-item.unread { background: #FCF8EE; font-weight: 500; }

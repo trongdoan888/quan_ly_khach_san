@@ -22,7 +22,7 @@ export interface ResourceConfig {
   actions?: { label: string; path: string; roles?: string[]; when?: (row: any) => boolean }[];
 }
 
-export const SOURCES = ['booking_com', 'expedia', 'hotels_com', 'walk_in', 'phone', 'email', 'website', 'agent', 'other'];
+export const SOURCES = ['booking_com', 'expedia', 'hotels_com', 'agoda', 'walk_in', 'phone', 'email', 'website', 'agent', 'other'];
 
 const dates: Field[] = [
   { name: 'start_date', label: 'Start date', type: 'date' },
@@ -102,7 +102,7 @@ export const resources: ResourceConfig[] = [
     path: 'ota', endpoint: 'ota-configs', title: 'OTA connections', read: [], editable: true, removable: true,
     toolbar: { label: 'Pull now', path: 'pull' }, defaults: { enabled: true, simulated_feed: '[]' },
     columns: ['source', 'hotel_id', 'enabled', 'sync_status', 'last_synced_at'],
-    fields: [{ name: 'source', label: 'OTA', options: ['booking_com', 'expedia', 'hotels_com'] }, { name: 'hotel_id', label: 'Hotel ID' },
+    fields: [{ name: 'source', label: 'OTA', options: ['booking_com', 'expedia', 'hotels_com', 'agoda'] }, { name: 'hotel_id', label: 'Hotel ID' },
       { name: 'api_key', label: 'API key (blank keeps current)', type: 'password', optional: true },
       { name: 'webhook_secret', label: 'Webhook secret (blank keeps current)', type: 'password', optional: true },
       { name: 'enabled', label: 'Enabled', type: 'checkbox', optional: true },
@@ -113,9 +113,9 @@ export const resources: ResourceConfig[] = [
     columns: ['created_at', 'source', 'ota_booking_id', 'status', 'message'],
   },
   {
-    path: 'alerts', endpoint: 'alerts', title: 'Alerts', read: ['fom', 'accountant'], write: ['fom'],
+    path: 'alerts', endpoint: 'alerts', title: 'Alerts', read: ['receptionist', 'fom', 'accountant'], write: ['receptionist', 'fom'],
     columns: ['created_at', 'kind', 'message', 'is_read'],
-    actions: [{ label: 'Mark read', path: 'read', roles: ['fom'], when: (r) => !r.is_read }],
+    actions: [{ label: 'Mark read', path: 'read', roles: ['receptionist', 'fom'], when: (r) => !r.is_read }],
   },
   {
     path: 'audit-logs', endpoint: 'audit-logs', title: 'Audit log', read: ['fom', 'accountant'],

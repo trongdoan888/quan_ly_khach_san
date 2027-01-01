@@ -140,6 +140,14 @@ class OTATests(Base):
         self.assertEqual(services.sync_booking_from_ota('expedia', stale), 'success')
         self.assertFalse(BookingConflict.objects.exists())
 
+    def test_agoda_order_raises_alert_for_the_front_desk(self):
+        self.assertEqual(services.sync_booking_from_ota('agoda', self.data('ag')), 'success')
+        desk = self.client_for('receptionist')
+        self.assertEqual(desk.get('/api/alerts/').data['results'][0]['kind'], 'new_booking')
+        self.assertEqual(desk.post('/api/alerts/read_all/').status_code, 200)
+        self.assertFalse(Alert.objects.filter(is_read=False).exists())
+        self.assertEqual(self.client_for('sale').get('/api/alerts/').status_code, 403)
+
     def test_webhook_signature(self):
         OTAConfig.objects.create(source='expedia', hotel_id='1', webhook_secret='s3')
         body = json.dumps(self.data('w')).encode()

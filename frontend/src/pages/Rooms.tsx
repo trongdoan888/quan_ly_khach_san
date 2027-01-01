@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { t } from '../i18n';
 import { roomService, Room, RoomType } from '../services/roomService';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -58,7 +59,7 @@ const Rooms: React.FC = () => {
     } catch (error: any) {
       console.error('Failed to load rooms:', error);
       console.error('Error details:', error.response?.data || error.message);
-      addToast('error', `Failed to load rooms: ${error.message || 'Unknown error'}`);
+      addToast('error', `${t('Failed to load rooms')}: ${error.message || 'Unknown error'}`);
       setRooms([]); // Set empty array on error to prevent blank screen
     } finally {
       setLoading(false);
@@ -81,7 +82,7 @@ const Rooms: React.FC = () => {
     } catch (error: any) {
       console.error('Failed to load room types:', error);
       console.error('Error details:', error.response?.data || error.message);
-      addToast('error', `Failed to load room types: ${error.message || 'Unknown error'}`);
+      addToast('error', `${t('Failed to load room types')}: ${error.message || 'Unknown error'}`);
       setRoomTypes([]); // Set empty array on error
     }
   };
@@ -105,7 +106,7 @@ const Rooms: React.FC = () => {
       }
     } catch (error) {
       console.error('Filter error:', error);
-      addToast('error', 'Failed to filter rooms');
+      addToast('error', t('Failed to filter rooms'));
     } finally {
       setLoading(false);
     }
@@ -131,17 +132,17 @@ const Rooms: React.FC = () => {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this room?')) return;
+    if (!confirm(t('Are you sure you want to delete this room?'))) return;
     
     try {
       await roomService.deleteRoom(id);
-      addToast('success', 'Room deleted successfully');
+      addToast('success', t('Room deleted successfully'));
       fetchRooms();
     } catch (error: any) {
       if (error.response?.status === 403) {
-        addToast('error', 'Only admins can delete rooms');
+        addToast('error', t('Only admins can delete rooms'));
       } else {
-        addToast('error', 'Failed to delete room');
+        addToast('error', t('Failed to delete room'));
       }
     }
   };
@@ -156,17 +157,17 @@ const Rooms: React.FC = () => {
       
       if (editingRoom) {
         await roomService.updateRoom(editingRoom.id, submitData);
-        addToast('success', 'Room updated successfully');
+        addToast('success', t('Room updated successfully'));
       } else {
         await roomService.createRoom(submitData);
-        addToast('success', 'Room created successfully');
+        addToast('success', t('Room created successfully'));
       }
       setShowModal(false);
       setEditingRoom(null);
       fetchRooms();
     } catch (error: any) {
       if (error.response?.status === 403) {
-        addToast('error', 'Only admins can create or update rooms');
+        addToast('error', t('Only admins can create or update rooms'));
       } else {
         const errors = error.response?.data;
         if (typeof errors === 'object') {
@@ -174,7 +175,7 @@ const Rooms: React.FC = () => {
             addToast('error', `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`);
           });
         } else {
-          addToast('error', 'Failed to save room');
+          addToast('error', t('Failed to save room'));
         }
       }
     }
@@ -186,7 +187,7 @@ const Rooms: React.FC = () => {
       occupied: 'badge-warning',
       maintenance: 'badge-error',
     };
-    return <span className={`badge ${colors[status as keyof typeof colors]}`}>{status}</span>;
+    return <span className={`badge ${colors[status as keyof typeof colors]}`}>{t(status)}</span>;
   };
 
   if (loading) {
@@ -206,12 +207,12 @@ const Rooms: React.FC = () => {
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
           <div>
-            <h1 style={{ marginBottom: '0.5rem', color: '#0F172A' }}>Rooms</h1>
-            <p style={{ color: '#6B7280' }}>Manage your hotel rooms</p>
+            <h1 style={{ marginBottom: '0.5rem', color: '#0F172A' }}>{t('Rooms')}</h1>
+            <p style={{ color: '#6B7280' }}>{t('Manage your hotel rooms')}</p>
           </div>
           {isAdmin && (
             <button className="btn btn-primary" onClick={() => setShowModal(true)}>
-              Add Room
+              {t('Add Room')}
             </button>
           )}
         </div>
@@ -221,13 +222,13 @@ const Rooms: React.FC = () => {
         <div className="card-body">
           <div className="grid grid-cols-4" style={{ gap: '1rem', alignItems: 'end' }}>
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Room Type</label>
+              <label className="form-label">{t('Room Type')}</label>
               <select
                 className="form-select"
                 value={filters.room_type}
                 onChange={(e) => setFilters({ ...filters, room_type: e.target.value })}
               >
-                <option value="">All Types</option>
+                <option value="">{t('All Types')}</option>
                 {finalRoomTypes.length > 0 ? (
                   finalRoomTypes.map((type) => (
                     <option key={type.id} value={type.id}>
@@ -235,39 +236,39 @@ const Rooms: React.FC = () => {
                     </option>
                   ))
                 ) : (
-                  <option disabled>Loading room types...</option>
+                  <option disabled>{t('Loading room types...')}</option>
                 )}
               </select>
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Status</label>
+              <label className="form-label">{t('Status')}</label>
               <select
                 className="form-select"
                 value={filters.status}
                 onChange={(e) => setFilters({ ...filters, status: e.target.value })}
               >
-                <option value="">All Status</option>
-                <option value="available">Available</option>
-                <option value="occupied">Occupied</option>
-                <option value="maintenance">Maintenance</option>
+                <option value="">{t('All Status')}</option>
+                <option value="available">{t('Available')}</option>
+                <option value="occupied">{t('Occupied')}</option>
+                <option value="maintenance">{t('Maintenance')}</option>
               </select>
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Search</label>
+              <label className="form-label">{t('Search')}</label>
               <input
                 type="text"
                 className="form-input"
-                placeholder="Room number..."
+                placeholder={t('Room number...')}
                 value={filters.search}
                 onChange={(e) => setFilters({ ...filters, search: e.target.value })}
               />
             </div>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button className="btn btn-primary" onClick={handleFilter}>
-                Filter
+                {t('Filter')}
               </button>
               <button className="btn btn-secondary" onClick={handleClearFilters}>
-                Clear
+                {t('Clear')}
               </button>
             </div>
           </div>
@@ -280,13 +281,13 @@ const Rooms: React.FC = () => {
           <table className="table">
             <thead>
               <tr>
-                <th>Room Number</th>
-                <th>Type</th>
-                <th>Floor</th>
-                <th>Capacity</th>
-                <th>Price/Night</th>
-                <th>Status</th>
-                {isAdmin && <th>Actions</th>}
+                <th>{t('Room Number')}</th>
+                <th>{t('Type')}</th>
+                <th>{t('Floor')}</th>
+                <th>{t('Capacity')}</th>
+                <th>{t('Price/Night')}</th>
+                <th>{t('Status')}</th>
+                {isAdmin && <th>{t('Actions')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -295,8 +296,8 @@ const Rooms: React.FC = () => {
                   <td colSpan={isAdmin ? 7 : 6} style={{ textAlign: 'center', padding: '2rem' }}>
                     <div className="empty-state">
                       <div className="empty-state-icon">🏠</div>
-                      <div className="empty-state-text">No rooms found</div>
-                      <div className="empty-state-subtext">Try adjusting your filters or add a new room</div>
+                      <div className="empty-state-text">{t('No rooms found')}</div>
+                      <div className="empty-state-subtext">{t('Try adjusting your filters or add a new room')}</div>
                     </div>
                   </td>
                 </tr>
@@ -306,7 +307,7 @@ const Rooms: React.FC = () => {
                     <td style={{ fontWeight: 600 }}>{room.room_number}</td>
                     <td>{room.room_type_name}</td>
                     <td>{room.floor}</td>
-                    <td>{room.capacity} guests</td>
+                    <td>{room.capacity} {t('guests')}</td>
                     <td>${parseFloat(room.price_per_night as string).toFixed(2)}</td>
                     <td>{getStatusBadge(room.status)}</td>
                     {isAdmin && (
@@ -316,13 +317,13 @@ const Rooms: React.FC = () => {
                             className="btn btn-sm btn-secondary"
                             onClick={() => handleEdit(room)}
                           >
-                            Edit
+                            {t('Edit')}
                           </button>
                           <button
                             className="btn btn-sm btn-danger"
                             onClick={() => handleDelete(room.id)}
                           >
-                            Delete
+                            {t('Delete')}
                           </button>
                         </div>
                       </td>
@@ -340,7 +341,7 @@ const Rooms: React.FC = () => {
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>{editingRoom ? 'Edit Room' : 'Add New Room'}</h3>
+              <h3>{editingRoom ? t('Edit Room') : t('Add New Room')}</h3>
               <button
                 onClick={() => setShowModal(false)}
                 style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer' }}
@@ -351,7 +352,7 @@ const Rooms: React.FC = () => {
             <form onSubmit={handleSubmit}>
               <div className="modal-body">
                 <div className="form-group">
-                  <label className="form-label">Room Number</label>
+                  <label className="form-label">{t('Room Number')}</label>
                   <input
                     type="text"
                     className="form-input"
@@ -361,28 +362,28 @@ const Rooms: React.FC = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Room Type</label>
+                  <label className="form-label">{t('Room Type')}</label>
                   <select
                     className="form-select"
                     value={formData.room_type}
                     onChange={(e) => setFormData({ ...formData, room_type: Number(e.target.value) })}
                     required
                   >
-                    <option value="">Select type</option>
+                    <option value="">{t('Select type')}</option>
                     {finalRoomTypes.length > 0 ? (
                       finalRoomTypes.map((type) => (
                         <option key={type.id} value={type.id}>
-                          {type.name} (${parseFloat(type.base_price as string).toFixed(2)}/night)
+                          {type.name} (${parseFloat(type.base_price as string).toFixed(2)}/{t('night')})
                         </option>
                       ))
                     ) : (
-                      <option disabled>Loading room types...</option>
+                      <option disabled>{t('Loading room types...')}</option>
                     )}
                   </select>
                 </div>
                 <div className="grid grid-cols-2" style={{ gap: '1rem' }}>
                   <div className="form-group">
-                    <label className="form-label">Floor</label>
+                    <label className="form-label">{t('Floor')}</label>
                     <input
                       type="number"
                       className="form-input"
@@ -393,7 +394,7 @@ const Rooms: React.FC = () => {
                     />
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Capacity</label>
+                    <label className="form-label">{t('Capacity')}</label>
                     <input
                       type="number"
                       className="form-input"
@@ -405,7 +406,7 @@ const Rooms: React.FC = () => {
                   </div>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Price Per Night ($)</label>
+                  <label className="form-label">{t('Price Per Night ($)')}</label>
                   <input
                     type="number"
                     className="form-input"
@@ -417,20 +418,20 @@ const Rooms: React.FC = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Status</label>
+                  <label className="form-label">{t('Status')}</label>
                   <select
                     className="form-select"
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
                     required
                   >
-                    <option value="available">Available</option>
-                    <option value="occupied">Occupied</option>
-                    <option value="maintenance">Maintenance</option>
+                    <option value="available">{t('Available')}</option>
+                    <option value="occupied">{t('Occupied')}</option>
+                    <option value="maintenance">{t('Maintenance')}</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Description</label>
+                  <label className="form-label">{t('Description')}</label>
                   <textarea
                     className="form-textarea"
                     value={formData.description}
@@ -441,10 +442,10 @@ const Rooms: React.FC = () => {
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  {editingRoom ? 'Update Room' : 'Create Room'}
+                  {editingRoom ? t('Update Room') : t('Create Room')}
                 </button>
               </div>
             </form>
@@ -457,8 +458,8 @@ const Rooms: React.FC = () => {
     console.error('Error rendering Rooms page:', error);
     return (
       <div style={{ padding: '2rem', textAlign: 'center' }}>
-        <h2 style={{ color: '#EF4444' }}>Error loading rooms</h2>
-        <p style={{ color: '#6B7280' }}>Please check the console for details</p>
+        <h2 style={{ color: '#EF4444' }}>{t('Error loading rooms')}</h2>
+        <p style={{ color: '#6B7280' }}>{t('Please check the console for details')}</p>
       </div>
     );
   }

@@ -3,8 +3,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 SOURCE_CHOICES = [(s, s) for s in (
-    'booking_com', 'expedia', 'hotels_com', 'walk_in', 'phone', 'email', 'website', 'agent', 'other')]
-OTA_SOURCES = ['booking_com', 'expedia', 'hotels_com']
+    'booking_com', 'expedia', 'hotels_com', 'agoda', 'walk_in', 'phone', 'email', 'website', 'agent', 'other')]
+OTA_SOURCES = ['booking_com', 'expedia', 'hotels_com', 'agoda']
 
 
 def choices(*values):

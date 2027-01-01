@@ -254,7 +254,12 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
 class AlertViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = models.Alert.objects.all()
     serializer_class = serializer_for(models.Alert)
-    permission_classes = [roles(read=['fom', 'accountant'], write=['fom'])]
+    permission_classes = [roles(read=['receptionist', 'fom', 'accountant'], write=['receptionist', 'fom'])]
+
+    @action(detail=False, methods=['post'])
+    def read_all(self, request):
+        models.Alert.objects.filter(is_read=False).update(is_read=True)
+        return Response({'ok': True})
 
     @action(detail=True, methods=['post'])
     def read(self, request, pk=None):

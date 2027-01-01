@@ -1,7 +1,8 @@
 import React from 'react';
+import { lang } from '../i18n';
 import { useAuth } from '../contexts/AuthContext';
 
-const guides: Record<string, [string, string[]]> = {
+const vietnamese: Record<string, [string, string[]]> = {
   receptionist: ['Lễ tân', [
     'Room map: xem phòng trống, đã đặt, đang ở theo ngày.',
     'Reservations → New Reservation: chọn khách, phòng, ngày, nguồn đặt.',
@@ -29,12 +30,42 @@ const guides: Record<string, [string, string[]]> = {
   ]],
 };
 
+const english: Record<string, [string, string[]]> = {
+  receptionist: ['Front desk', [
+    'Room map: see which rooms are free, booked or occupied on a date.',
+    'Reservations → New Reservation: choose guest, room, dates and source.',
+    'Use Check in / Check out on each booking. Cancelling after check-in needs the FOM.',
+  ]],
+  fom: ['Front Office Manager', [
+    'Booking conflicts: choose "Accept OTA data" or "Keep ours".',
+    'Payments: approve or reject refund requests.',
+    'Reports, Alerts, Audit log: follow KPIs and activity.',
+  ]],
+  sale: ['Sales', [
+    'Partner contracts: create a contract, then Activate it.',
+    'Allotments: committed rooms and cut-off date.',
+    'Quotes: price a stay per channel.',
+  ]],
+  accountant: ['Accounting', [
+    'Payments: record payments and request refunds.',
+    'Invoices: create, Issue, then Mark paid.',
+    'Reports and Commission policies for reconciliation.',
+  ]],
+  admin: ['Administration', [
+    'Users: create accounts, change roles, disable accounts.',
+    'OTA connections: configure and Pull now. Check the Sync log.',
+    'Dynamic prices and Commission policies: rates and fees.',
+  ]],
+};
+
+const guides = lang === 'vi' ? vietnamese : english;
+
 const Help: React.FC = () => {
   const { user } = useAuth();
   const shown = user?.role === 'admin' ? Object.values(guides) : [guides[user?.role || 'receptionist']];
   return (
     <div>
-      <h1 style={{ marginBottom: '1.5rem' }}>Hướng dẫn sử dụng</h1>
+      <h1 style={{ marginBottom: '1.5rem' }}>{lang === 'vi' ? 'Hướng dẫn sử dụng' : 'User guide'}</h1>
       {shown.map(([title, steps]) => (
         <div className="card" key={title} style={{ marginBottom: '1rem' }}>
           <div className="card-body">

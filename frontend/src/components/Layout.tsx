@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { t, lang, switchLanguage } from '../i18n';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { resources } from '../pages/resources';
+import Bell from './Bell';
 
 // Thin line icons (24x24 path data)
 const ICONS: Record<string, string> = {
@@ -50,15 +52,15 @@ const STAFF = ['receptionist', 'fom', 'sale', 'accountant'];
 const NO_ACCOUNTANT = ['receptionist', 'fom', 'sale'];
 
 const PAGES: Record<string, { label: string; read: string[] }> = {
-  dashboard: { label: 'Dashboard', read: STAFF },
-  reservations: { label: 'Reservations', read: STAFF },
-  'room-map': { label: 'Room map', read: NO_ACCOUNTANT },
-  rooms: { label: 'Rooms', read: NO_ACCOUNTANT },
-  availability: { label: 'Availability', read: NO_ACCOUNTANT },
-  customers: { label: 'Customers', read: STAFF },
-  quotes: { label: 'Quotes', read: STAFF },
-  reports: { label: 'Reports', read: STAFF },
-  help: { label: 'Help', read: STAFF },
+  dashboard: { label: t('Dashboard'), read: STAFF },
+  reservations: { label: t('Reservations'), read: STAFF },
+  'room-map': { label: t('Room map'), read: NO_ACCOUNTANT },
+  rooms: { label: t('Rooms'), read: NO_ACCOUNTANT },
+  availability: { label: t('Availability'), read: NO_ACCOUNTANT },
+  customers: { label: t('Customers'), read: STAFF },
+  quotes: { label: t('Quotes'), read: STAFF },
+  reports: { label: t('Reports'), read: STAFF },
+  help: { label: t('Help'), read: STAFF },
   ...Object.fromEntries(resources.map((r) => [r.path, { label: r.title, read: r.read }])),
 };
 
@@ -72,9 +74,9 @@ const Layout: React.FC = () => {
   const handleLogout = async () => {
     try {
       await logout();
-      addToast('success', 'Logged out successfully');
+      addToast('success', t('Logged out successfully'));
     } catch {
-      addToast('error', 'Failed to logout');
+      addToast('error', t('Failed to logout'));
     }
   };
 
@@ -83,16 +85,16 @@ const Layout: React.FC = () => {
       <aside className="sidebar">
         <div className="brand">
           <strong>{collapsed ? 'PS' : 'Parkside Sunline'}</strong>
-          <span>Hotel · Hà Nội</span>
+          <span>{t('Hotel · Hà Nội')}</span>
         </div>
         <nav className="nav">
           {GROUPS.map(([title, paths]) => paths.some(visible) && (
             <div key={title}>
-              <div className="nav-title">{title}</div>
+              <div className="nav-title">{t(title)}</div>
               {paths.filter(visible).map((path) => (
-                <NavLink key={path} to={`/${path}`} title={PAGES[path].label}>
+                <NavLink key={path} to={`/${path}`} title={t(PAGES[path].label)}>
                   <Icon name={path} />
-                  <span>{PAGES[path].label}</span>
+                  <span>{t(PAGES[path].label)}</span>
                 </NavLink>
               ))}
             </div>
@@ -102,19 +104,23 @@ const Layout: React.FC = () => {
           <div className="avatar">{user?.username?.[0]}</div>
           <div className="who">
             {user?.first_name || user?.username}
-            <small>{role}</small>
+            <small>{t(role)}</small>
           </div>
-          <button className="icon-btn" onClick={handleLogout} title="Logout" aria-label="Logout">
+          <button className="icon-btn" onClick={handleLogout} title={t('Logout')} aria-label={t('Logout')}>
             <Icon name="logout" />
           </button>
         </div>
       </aside>
       <main className="main">
         <header className="topbar">
-          <button className="icon-btn" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle menu">
+          <button className="icon-btn" onClick={() => setCollapsed(!collapsed)} aria-label={t('Toggle menu')}>
             <Icon name="menu" />
           </button>
-          <time>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
+          <time>{new Date().toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
+          {['admin', 'receptionist', 'fom', 'accountant'].includes(role) && <Bell />}
+          <button className="icon-btn lang" onClick={switchLanguage} title="Tiếng Việt / English">
+            {lang === 'vi' ? 'EN' : 'VI'}
+          </button>
         </header>
         <Outlet />
       </main>

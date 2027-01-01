@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { t, lang, switchLanguage } from '../i18n';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -16,10 +17,10 @@ const Login: React.FC = () => {
     setLoading(true);
     try {
       await login({ username, password });
-      addToast('success', 'Login successful!');
+      addToast('success', t('Login successful!'));
       navigate('/');
     } catch (error: any) {
-      addToast('error', error.response?.data?.detail || 'Login failed. Please try again.');
+      addToast('error', error.response?.data?.detail || t('Login failed. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -31,29 +32,32 @@ const Login: React.FC = () => {
         <div className="eyebrow">72 Đại Cồ Việt · Hà Nội</div>
         <div>
           <h1>Parkside Sunline Hotel</h1>
-          <p>Reservations, rooms, partners and revenue in one calm, considered workspace.</p>
+          <p>{t('Reservations, rooms, partners and revenue in one calm, considered workspace.')}</p>
         </div>
-        <div className="eyebrow">Indirect booking management</div>
+        <div className="eyebrow">{t('Indirect booking management')}</div>
       </div>
       <div className="login-form">
+        <button type="button" className="icon-btn lang" onClick={switchLanguage} title="Tiếng Việt / English">
+          {lang === 'vi' ? 'EN' : 'VI'}
+        </button>
         <form onSubmit={handleSubmit}>
-          <h2>Welcome back</h2>
-          <p style={{ color: 'var(--text-light)', marginBottom: '2rem' }}>Sign in to continue.</p>
+          <h2>{t('Welcome back')}</h2>
+          <p style={{ color: 'var(--text-light)', marginBottom: '2rem' }}>{t('Sign in to continue.')}</p>
           <div className="form-group">
-            <label className="form-label" htmlFor="username">Username</label>
+            <label className="form-label" htmlFor="username">{t('Username')}</label>
             <input id="username" className="form-input" value={username} autoComplete="username" autoFocus required
               onChange={(e) => setUsername(e.target.value)} />
           </div>
           <div className="form-group">
-            <label className="form-label" htmlFor="password">Password</label>
+            <label className="form-label" htmlFor="password">{t('Password')}</label>
             <input id="password" type="password" className="form-input" value={password} autoComplete="current-password" required
               onChange={(e) => setPassword(e.target.value)} />
           </div>
           <button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? 'Signing in…' : 'Sign in'}
+            {loading ? t('Signing in…') : t('Sign in')}
           </button>
           <p style={{ color: 'var(--text-light)', marginTop: '1.25rem', fontSize: '0.8125rem' }}>
-            Accounts are created by your administrator.
+            {t('Accounts are created by your administrator.')}
           </p>
         </form>
       </div>
