@@ -11,7 +11,6 @@ export interface ResourceConfig {
   path: string;
   endpoint: string;
   title: string;
-  menu: string;
   read: string[]; // admin is always allowed
   write?: string[];
   columns: string[];
@@ -33,13 +32,13 @@ const roomType: Field = { name: 'room_type', label: 'Room type', from: { endpoin
 
 export const resources: ResourceConfig[] = [
   {
-    path: 'blockages', endpoint: 'blockages', title: 'Room blockages', menu: '🚧',
+    path: 'blockages', endpoint: 'blockages', title: 'Room blockages',
     read: ['receptionist', 'fom', 'sale'], write: ['receptionist', 'fom'], editable: true, removable: true,
     columns: ['room', 'start_date', 'end_date', 'reason'],
     fields: [{ name: 'room', label: 'Room', from: { endpoint: 'room-map', label: 'room_number' } }, ...dates, { name: 'reason', label: 'Reason' }],
   },
   {
-    path: 'conflicts', endpoint: 'conflicts', title: 'Booking conflicts', menu: '⚠️', read: ['fom'], write: ['fom'],
+    path: 'conflicts', endpoint: 'conflicts', title: 'Booking conflicts', read: ['fom'], write: ['fom'],
     columns: ['source', 'ota_booking_id', 'reason', 'ota_data', 'status', 'created_at'],
     actions: [
       { label: 'Accept OTA data', path: 'accept_ota', roles: ['fom'], when: (r) => r.status === 'manual_review' },
@@ -47,7 +46,7 @@ export const resources: ResourceConfig[] = [
     ],
   },
   {
-    path: 'contracts', endpoint: 'contracts', title: 'Partner contracts', menu: '🤝',
+    path: 'contracts', endpoint: 'contracts', title: 'Partner contracts',
     read: ['receptionist', 'fom', 'sale', 'accountant'], write: ['fom', 'sale'], editable: true,
     columns: ['id', 'partner', 'start_date', 'end_date', 'commission_percent', 'status'],
     fields: [{ name: 'partner', label: 'Partner' }, ...dates,
@@ -59,14 +58,14 @@ export const resources: ResourceConfig[] = [
     ],
   },
   {
-    path: 'allotments', endpoint: 'allotments', title: 'Allotments', menu: '📦',
+    path: 'allotments', endpoint: 'allotments', title: 'Allotments',
     read: ['receptionist', 'fom', 'sale', 'accountant'], write: ['fom', 'sale'], editable: true, removable: true,
     columns: ['contract', 'room_type', 'start_date', 'end_date', 'committed', 'used', 'remaining', 'cutoff_date', 'released'],
     fields: [{ name: 'contract', label: 'Contract', from: { endpoint: 'contracts', label: 'partner' } }, roomType, ...dates,
       { name: 'committed', label: 'Committed rooms', type: 'number' }, { name: 'cutoff_date', label: 'Cut-off date', type: 'date' }],
   },
   {
-    path: 'payments', endpoint: 'payments', title: 'Payments & refunds', menu: '💳',
+    path: 'payments', endpoint: 'payments', title: 'Payments & refunds',
     read: ['receptionist', 'fom', 'accountant'], write: ['accountant'],
     columns: ['id', 'reservation', 'amount', 'method', 'status', 'refund_status', 'created_at'],
     fields: [{ name: 'reservation', label: 'Reservation number' }, { name: 'amount', label: 'Amount', type: 'number' },
@@ -78,7 +77,7 @@ export const resources: ResourceConfig[] = [
     ],
   },
   {
-    path: 'invoices', endpoint: 'invoices', title: 'Invoices', menu: '🧾',
+    path: 'invoices', endpoint: 'invoices', title: 'Invoices',
     read: ['fom', 'sale', 'accountant'], write: ['accountant'],
     columns: ['number', 'reservation', 'amount', 'vat_amount', 'is_vat_invoice', 'status', 'created_at'],
     fields: [{ name: 'reservation', label: 'Reservation number' }, { name: 'is_vat_invoice', label: 'VAT (red) invoice', type: 'checkbox', optional: true }],
@@ -89,18 +88,18 @@ export const resources: ResourceConfig[] = [
     ],
   },
   {
-    path: 'commissions', endpoint: 'policies', title: 'Commission policies', menu: '％',
+    path: 'commissions', endpoint: 'policies', title: 'Commission policies',
     read: ['fom', 'sale', 'accountant'], editable: true, removable: true,
     columns: ['source', 'percent', 'start_date', 'end_date'],
     fields: [{ name: 'source', label: 'Source', options: SOURCES }, { name: 'percent', label: 'Percent', type: 'number' }, ...dates],
   },
   {
-    path: 'pricing', endpoint: 'prices', title: 'Dynamic prices', menu: '🏷️', read: [], editable: true, removable: true,
+    path: 'pricing', endpoint: 'prices', title: 'Dynamic prices', read: [], editable: true, removable: true,
     columns: ['room_type', 'start_date', 'end_date', 'price'],
     fields: [roomType, ...dates, { name: 'price', label: 'Price per night', type: 'number' }],
   },
   {
-    path: 'ota', endpoint: 'ota-configs', title: 'OTA connections', menu: '🔌', read: [], editable: true, removable: true,
+    path: 'ota', endpoint: 'ota-configs', title: 'OTA connections', read: [], editable: true, removable: true,
     toolbar: { label: 'Pull now', path: 'pull' }, defaults: { enabled: true, simulated_feed: '[]' },
     columns: ['source', 'hotel_id', 'enabled', 'sync_status', 'last_synced_at'],
     fields: [{ name: 'source', label: 'OTA', options: ['booking_com', 'expedia', 'hotels_com'] }, { name: 'hotel_id', label: 'Hotel ID' },
@@ -110,20 +109,20 @@ export const resources: ResourceConfig[] = [
       { name: 'simulated_feed', label: 'Simulated OTA bookings (JSON)', type: 'json', optional: true }],
   },
   {
-    path: 'sync-logs', endpoint: 'sync-logs', title: 'Sync log', menu: '🔄', read: [],
+    path: 'sync-logs', endpoint: 'sync-logs', title: 'Sync log', read: [],
     columns: ['created_at', 'source', 'ota_booking_id', 'status', 'message'],
   },
   {
-    path: 'alerts', endpoint: 'alerts', title: 'Alerts', menu: '🔔', read: ['fom', 'accountant'], write: ['fom'],
+    path: 'alerts', endpoint: 'alerts', title: 'Alerts', read: ['fom', 'accountant'], write: ['fom'],
     columns: ['created_at', 'kind', 'message', 'is_read'],
     actions: [{ label: 'Mark read', path: 'read', roles: ['fom'], when: (r) => !r.is_read }],
   },
   {
-    path: 'audit-logs', endpoint: 'audit-logs', title: 'Audit log', menu: '📜', read: ['fom', 'accountant'],
+    path: 'audit-logs', endpoint: 'audit-logs', title: 'Audit log', read: ['fom', 'accountant'],
     columns: ['created_at', 'username', 'action', 'target', 'detail'],
   },
   {
-    path: 'users', endpoint: 'users', title: 'Users', menu: '🔑', read: [], editable: true,
+    path: 'users', endpoint: 'users', title: 'Users', read: [], editable: true,
     columns: ['username', 'first_name', 'last_name', 'email', 'role', 'is_active'], defaults: { is_active: true },
     fields: [{ name: 'username', label: 'Username' }, { name: 'first_name', label: 'First name', optional: true },
       { name: 'last_name', label: 'Last name', optional: true }, { name: 'email', label: 'Email', type: 'email', optional: true },

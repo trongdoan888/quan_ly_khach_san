@@ -128,7 +128,7 @@ const Resource: React.FC<{ config: ResourceConfig }> = ({ config }) => {
             </button>
           )}
           {fields.length > 0 && can(config.write) && (
-            <button className="btn btn-primary" onClick={() => setForm({ ...config.defaults })}>➕ New</button>
+            <button className="btn btn-primary" onClick={() => setForm({ ...config.defaults })}>New</button>
           )}
         </div>
       </div>

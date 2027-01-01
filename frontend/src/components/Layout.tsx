@@ -1,187 +1,121 @@
 import React, { useState } from 'react';
-import { Link, useLocation, Outlet } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { resources } from '../pages/resources';
 
+// Thin line icons (24x24 path data)
+const ICONS: Record<string, string> = {
+  dashboard: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
+  reservations: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4',
+  'room-map': 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+  rooms: 'M3 19V7M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12a1.5 1.5 0 1 0 0-.1',
+  availability: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  customers: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.5-6 6-6s6 2.500 6 6M16 11a3 3 0 0 0 0-6M17 14c2.500.5 4 2.500 4 5',
+  quotes: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  reports: 'M4 20h16M7 17v-6M12 17V6M17 17v-9',
+  blockages: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM6 6l12 12',
+  conflicts: 'M12 4 3 20h18zM12 10v4M12 17h.01',
+  contracts: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
+  allotments: 'M3 8l9-4 9 4-9 4zM3 8v8l9 4 9-4V8M12 12v8',
+  payments: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  invoices: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  commissions: 'M6 18 18 6M8 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM16 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  pricing: 'M4 4h7l9 9-7 7-9-9zM8 8h.01',
+  ota: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
+  'sync-logs': 'M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5',
+  alerts: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+  'audit-logs': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  users: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21c0-4 3-6 7-6s7 2 7 6',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .800-1 1.700M12 17h.01',
+  logout: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+};
+
+const Icon = ({ name }: { name: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={ICONS[name]} />
+  </svg>
+);
+
+const GROUPS: [string, string[]][] = [
+  ['Overview', ['dashboard', 'reports']],
+  ['Front desk', ['reservations', 'room-map', 'rooms', 'availability', 'blockages', 'customers']],
+  ['Partners', ['quotes', 'contracts', 'allotments', 'conflicts']],
+  ['Finance', ['payments', 'invoices', 'commissions', 'pricing']],
+  ['System', ['ota', 'sync-logs', 'alerts', 'audit-logs', 'users', 'help']],
+];
+
+const STAFF = ['receptionist', 'fom', 'sale', 'accountant'];
+const NO_ACCOUNTANT = ['receptionist', 'fom', 'sale'];
+
+const PAGES: Record<string, { label: string; read: string[] }> = {
+  dashboard: { label: 'Dashboard', read: STAFF },
+  reservations: { label: 'Reservations', read: STAFF },
+  'room-map': { label: 'Room map', read: NO_ACCOUNTANT },
+  rooms: { label: 'Rooms', read: NO_ACCOUNTANT },
+  availability: { label: 'Availability', read: NO_ACCOUNTANT },
+  customers: { label: 'Customers', read: STAFF },
+  quotes: { label: 'Quotes', read: STAFF },
+  reports: { label: 'Reports', read: STAFF },
+  help: { label: 'Help', read: STAFF },
+  ...Object.fromEntries(resources.map((r) => [r.path, { label: r.title, read: r.read }])),
+};
+
 const Layout: React.FC = () => {
   const { user, logout } = useAuth();
-  const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const { addToast } = useToast();
-
+  const [collapsed, setCollapsed] = useState(false);
   const role = user?.role || '';
-  const staff = ['receptionist', 'fom', 'sale', 'accountant'];
-  const page = (path: string, label: string, icon: string, read: string[]) => ({ path, label, icon, read });
-  const navItems = [
-    page('/dashboard', 'Dashboard', '📊', staff),
-    page('/reservations', 'Reservations', '📅', staff),
-    page('/room-map', 'Room map', '🗺️', ['receptionist', 'fom', 'sale']),
-    page('/rooms', 'Rooms', '🏠', ['receptionist', 'fom', 'sale']),
-    page('/availability', 'Availability', '🔍', ['receptionist', 'fom', 'sale']),
-    page('/customers', 'Customers', '👥', staff),
-    page('/quotes', 'Quotes', '💬', staff),
-    page('/reports', 'Reports', '📈', staff),
-    ...resources.map((r) => page(`/${r.path}`, r.title, r.menu, r.read)),
-    page('/help', 'Help', '❓', staff),
-  ].filter((item) => role === 'admin' || item.read.includes(role));
+  const visible = (path: string) => role === 'admin' || PAGES[path].read.includes(role);
 
   const handleLogout = async () => {
     try {
       await logout();
       addToast('success', 'Logged out successfully');
-    } catch (error) {
+    } catch {
       addToast('error', 'Failed to logout');
     }
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#F8F7F3' }}>
-      {/* Sidebar */}
-      <aside
-        style={{
-          width: sidebarOpen ? '260px' : '70px',
-          backgroundColor: '#0F172A',
-          color: 'white',
-          transition: 'width 0.3s ease',
-          display: 'flex',
-          flexDirection: 'column',
-          position: 'fixed',
-          height: '100vh',
-          zIndex: 1000,
-        }}
-      >
-        {/* Logo */}
-        <div
-          style={{
-            padding: '1.5rem',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-          }}
-        >
-          <span style={{ fontSize: '1.5rem' }}>🏨</span>
-          {sidebarOpen && (
-            <span style={{ fontSize: '1.25rem', fontWeight: 600, color: '#C9A227' }}>
-              HotelManager
-            </span>
-          )}
+    <div className={collapsed ? 'shell collapsed' : 'shell'}>
+      <aside className="sidebar">
+        <div className="brand">
+          <strong>{collapsed ? 'PS' : 'Parkside Sunline'}</strong>
+          <span>Hotel · Hà Nội</span>
         </div>
-
-        {/* Navigation */}
-        <nav style={{ flex: 1, padding: '1rem 0', overflowY: 'auto' }}>
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  padding: '0.75rem 1.5rem',
-                  color: isActive ? '#C9A227' : 'rgba(255, 255, 255, 0.7)',
-                  textDecoration: 'none',
-                  transition: 'all 0.2s ease',
-                  backgroundColor: isActive ? 'rgba(201, 162, 39, 0.1)' : 'transparent',
-                  borderLeft: isActive ? '3px solid #C9A227' : '3px solid transparent',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
-                }}
-              >
-                <span style={{ fontSize: '1.25rem' }}>{item.icon}</span>
-                {sidebarOpen && <span>{item.label}</span>}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* User Info */}
-        <div
-          style={{
-            padding: '1rem 1.5rem',
-            borderTop: '1px solid rgba(255, 255, 255, 0.1)',
-          }}
-        >
-          {sidebarOpen && (
-            <div style={{ marginBottom: '0.75rem' }}>
-              <div style={{ fontSize: '0.875rem', fontWeight: 500 }}>{user?.username}</div>
-              <div style={{ fontSize: '0.75rem', color: 'rgba(255, 255, 255, 0.5)', textTransform: 'capitalize' }}>
-                {user?.role}
-              </div>
+        <nav className="nav">
+          {GROUPS.map(([title, paths]) => paths.some(visible) && (
+            <div key={title}>
+              <div className="nav-title">{title}</div>
+              {paths.filter(visible).map((path) => (
+                <NavLink key={path} to={`/${path}`} title={PAGES[path].label}>
+                  <Icon name={path} />
+                  <span>{PAGES[path].label}</span>
+                </NavLink>
+              ))}
             </div>
-          )}
-          <button
-            onClick={handleLogout}
-            style={{
-              width: '100%',
-              padding: '0.5rem 1rem',
-              backgroundColor: 'rgba(239, 68, 68, 0.1)',
-              color: '#EF4444',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              justifyContent: sidebarOpen ? 'flex-start' : 'center',
-            }}
-          >
-            <span>🚪</span>
-            {sidebarOpen && <span>Logout</span>}
+          ))}
+        </nav>
+        <div className="user">
+          <div className="avatar">{user?.username?.[0]}</div>
+          <div className="who">
+            {user?.first_name || user?.username}
+            <small>{role}</small>
+          </div>
+          <button className="icon-btn" onClick={handleLogout} title="Logout" aria-label="Logout">
+            <Icon name="logout" />
           </button>
         </div>
       </aside>
-
-      {/* Main Content */}
-      <main
-        style={{
-          flex: 1,
-          minWidth: 0,
-          marginLeft: sidebarOpen ? '260px' : '70px',
-          transition: 'margin-left 0.3s ease',
-          padding: '2rem',
-        }}
-      >
-        {/* Header */}
-        <header
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '2rem',
-          }}
-        >
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            style={{
-              padding: '0.5rem 1rem',
-              backgroundColor: 'white',
-              border: '1px solid #E5E7EB',
-              borderRadius: '8px',
-              cursor: 'pointer',
-            }}
-          >
-            {sidebarOpen ? '◀' : '▶'}
+      <main className="main">
+        <header className="topbar">
+          <button className="icon-btn" onClick={() => setCollapsed(!collapsed)} aria-label="Toggle menu">
+            <Icon name="menu" />
           </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <span style={{ fontSize: '0.875rem', color: '#6B7280' }}>
-              Welcome back, {user?.first_name || user?.username}
-            </span>
-          </div>
+          <time>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
         </header>
-
-        {/* Page Content */}
         <Outlet />
       </main>
     </div>

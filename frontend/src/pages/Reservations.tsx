@@ -220,7 +220,7 @@ const Reservations: React.FC = () => {
           <p style={{ color: '#6B7280' }}>Manage hotel reservations</p>
         </div>
         {canEdit && (<button className="btn btn-primary" onClick={() => setShowModal(true)}>
-          <span>➕</span> New Reservation
+          New Reservation
         </button>)}
       </div>
 
@@ -280,7 +280,7 @@ const Reservations: React.FC = () => {
             </div>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button className="btn btn-primary" onClick={handleFilter}>
-                🔍 Filter
+                Filter
               </button>
               <button className="btn btn-secondary" onClick={handleClearFilters}>
                 Clear
@@ -333,8 +333,8 @@ const Reservations: React.FC = () => {
                     <td>{reservation.total_price}</td>
                     <td>
                       <div style={{ display: canEdit ? 'flex' : 'none', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        {NEXT[reservation.booking_status]?.map(([status, label]) => (
-                          <button key={status} className="btn btn-sm btn-primary" onClick={() => changeStatus(reservation, status)}>
+                        {NEXT[reservation.booking_status]?.map(([status, label], index) => (
+                          <button key={status} className={`btn btn-sm ${index === 0 ? 'btn-primary' : 'btn-secondary'}`} onClick={() => changeStatus(reservation, status)}>
                             {label}
                           </button>
                         ))}
@@ -392,7 +392,7 @@ const Reservations: React.FC = () => {
                   </select>
                   <button type="button" className="btn btn-sm btn-secondary" style={{ marginTop: '0.5rem' }}
                     onClick={() => setGuest(guest ? null : emptyGuest)}>
-                    {guest ? 'Cancel new customer' : '➕ New customer'}
+                    {guest ? 'Cancel new customer' : 'New customer'}
                   </button>
                 </div>
                 {guest && (

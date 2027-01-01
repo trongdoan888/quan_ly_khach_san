@@ -3,7 +3,7 @@ import api from '../services/api';
 import { useToast } from '../contexts/ToastContext';
 import { errorText } from './Resource';
 
-const colors: Record<string, string> = { available: '#DCFCE7', booked: '#FEF9C3', occupied: '#FEE2E2', blocked: '#E5E7EB' };
+const colors: Record<string, string> = { available: '#3F7D5C', booked: '#B8935A', occupied: '#A8433A', blocked: '#9A958C' };
 
 const RoomMap: React.FC = () => {
   const [date, setDate] = useState(new Date().toLocaleDateString('sv-SE'));
@@ -19,17 +19,17 @@ const RoomMap: React.FC = () => {
       <h1 style={{ marginBottom: '1rem' }}>Room map</h1>
       <input className="form-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ maxWidth: 220 }} />
       <div style={{ display: 'flex', gap: '1rem', margin: '1rem 0' }}>
-        {Object.entries(colors).map(([state, color]) => <span key={state} style={{ background: color, padding: '0.25rem 0.75rem' }}>{state}</span>)}
+        {Object.entries(colors).map(([state, color]) => <span key={state} style={{ borderLeft: `4px solid ${color}`, paddingLeft: '0.5rem', textTransform: 'capitalize' }}>{state}</span>)}
       </div>
       {[...new Set(rooms.map((r) => r.floor))].map((floor) => (
         <div key={floor}>
           <h3>Floor {floor}</h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', margin: '0.5rem 0 1rem' }}>
             {rooms.filter((r) => r.floor === floor).map((r) => (
-              <div key={r.id} style={{ background: colors[r.state], borderRadius: 8, padding: '0.75rem', minWidth: 120 }}>
+              <div key={r.id} className="stat" style={{ borderTop: `3px solid ${colors[r.state]}`, padding: '0.85rem 1rem', minWidth: 132 }}>
                 <strong>{r.room_number}</strong>
                 <div>{r.room_type}</div>
-                <small>{r.state}</small>
+                <small style={{ color: colors[r.state] }}>{r.state}</small>
               </div>
             ))}
           </div>

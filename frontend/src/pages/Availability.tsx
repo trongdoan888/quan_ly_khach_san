@@ -110,7 +110,7 @@ const Availability: React.FC = () => {
               disabled={loading}
               style={{ height: '42px' }}
             >
-              {loading ? <div className="spinner" style={{ width: '16px', height: '16px' }}></div> : '🔍 Check Availability'}
+              {loading ? <div className="spinner" style={{ width: '16px', height: '16px' }}></div> : 'Check Availability'}
             </button>
           </div>
         </div>
@@ -191,7 +191,7 @@ const Availability: React.FC = () => {
                     </p>
                   </div>
                   <div style={{ borderTop: '1px solid #E5E7EB', paddingTop: '1rem', marginBottom: '1rem' }}>
-                    <div style={{ fontSize: '1.5rem', fontWeight: 600, color: '#C9A227', marginBottom: '0.25rem' }}>
+                    <div style={{ fontSize: '1.5rem', fontWeight: 600, color: '#B8935A', marginBottom: '0.25rem' }}>
                       ${parseFloat(String(room.price_per_night)).toFixed(2)}
                     </div>
                     <div style={{ fontSize: '0.75rem', color: '#6B7280' }}>per night</div>
@@ -217,9 +217,8 @@ const Availability: React.FC = () => {
 
       {/* Info Card */}
       {!searched && (
-        <div className="card" style={{ backgroundColor: '#F8F7F3', border: '1px dashed #C9A227' }}>
+        <div className="card" style={{ backgroundColor: '#F8F7F3', border: '1px dashed #B8935A' }}>
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'start' }}>
-            <div style={{ fontSize: '2rem' }}>💡</div>
             <div>
               <h3 style={{ fontSize: '1.125rem', marginBottom: '0.5rem', color: '#0F172A' }}>
                 How to use the availability checker

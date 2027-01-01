@@ -129,7 +129,7 @@ const Customers: React.FC = () => {
           <p style={{ color: '#6B7280' }}>Manage your hotel customers</p>
         </div>
         {canEdit && (<button className="btn btn-primary" onClick={() => setShowModal(true)}>
-          <span>➕</span> Add Customer
+          Add Customer
         </button>)}
       </div>
 
@@ -147,7 +147,7 @@ const Customers: React.FC = () => {
               style={{ flex: 1 }}
             />
             <button className="btn btn-primary" onClick={handleSearch}>
-              🔍 Search
+              Search
             </button>
             <button className="btn btn-secondary" onClick={() => { setSearchQuery(''); fetchCustomers(); }}>
               Clear

@@ -203,7 +203,7 @@ const Rooms: React.FC = () => {
 
   try {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#F8F7F3', padding: '2rem' }}>
+      <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
           <div>
             <h1 style={{ marginBottom: '0.5rem', color: '#0F172A' }}>Rooms</h1>
@@ -211,7 +211,7 @@ const Rooms: React.FC = () => {
           </div>
           {isAdmin && (
             <button className="btn btn-primary" onClick={() => setShowModal(true)}>
-              <span>➕</span> Add Room
+              Add Room
             </button>
           )}
         </div>
@@ -264,7 +264,7 @@ const Rooms: React.FC = () => {
             </div>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button className="btn btn-primary" onClick={handleFilter}>
-                🔍 Filter
+                Filter
               </button>
               <button className="btn btn-secondary" onClick={handleClearFilters}>
                 Clear
