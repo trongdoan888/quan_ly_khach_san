@@ -8,6 +8,14 @@ const Dashboard: React.FC = () => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [alerts, setAlerts] = useState<any[]>([]);
+  const [kpi, setKpi] = useState<{ adr: number; revpar: number } | null>(null);
+  useEffect(() => {
+    const now = new Date();
+    const iso = (day: Date) => day.toLocaleDateString('sv-SE');
+    const start = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+    const end = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    api.get('/reports/', { params: { start, end, group: 'month' } }).then((r) => setKpi(r.data)).catch(() => {});
+  }, []);
   useEffect(() => {
     api.get('/alerts/').then((r) => setAlerts(r.data.results)).catch(() => {}); // FOM, accountant and admin only
   }, []);
@@ -75,6 +83,8 @@ const Dashboard: React.FC = () => {
       icon: '📊',
       color: '#C9A227',
     },
+    { title: 'ADR (this month)', value: kpi?.adr ?? '—', icon: '💵', color: '#0EA5E9' },
+    { title: 'RevPAR (this month)', value: kpi?.revpar ?? '—', icon: '📈', color: '#14B8A6' },
   ];
 
   return (

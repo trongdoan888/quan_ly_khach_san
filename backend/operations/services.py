@@ -186,8 +186,21 @@ def _write_ota_booking(source, p, current):
     return reservation
 
 
+def _latest_from_ota(source, booking_id, data):
+    """Ask the OTA again before bothering a human; keep what we have if it cannot answer."""
+    config = OTAConfig.objects.filter(source=source, enabled=True).first()
+    if not config:
+        return data
+    try:
+        return next((item for item in get_ota_client(config).fetch_bookings()
+                     if str(item.get('ota_booking_id')) == booking_id), data)
+    except Exception as exc:
+        SyncLog.objects.create(source=source, ota_booking_id=booking_id, status='failed', message=str(exc)[:500])
+        return data
+
+
 @transaction.atomic
-def sync_booking_from_ota(source, data):
+def sync_booking_from_ota(source, data, refreshed=False):
     """Create/update a booking from OTA data. Anything we cannot apply goes to manual review."""
     def log(status, message='', booking_id=''):
         SyncLog.objects.create(source=source, ota_booking_id=booking_id, status=status, message=message[:500])
@@ -220,6 +233,9 @@ def sync_booking_from_ota(source, data):
         with transaction.atomic():
             reservation = _write_ota_booking(source, p, current)
     except ValidationError as exc:
+        latest = data if refreshed else _latest_from_ota(source, booking_id, data)
+        if latest != data:
+            return sync_booking_from_ota(source, latest, refreshed=True)
         reason = '; '.join(exc.messages)
         if not BookingConflict.objects.filter(source=source, ota_booking_id=booking_id,
                                               status='manual_review', ota_data=data).exists():

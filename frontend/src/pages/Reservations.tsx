@@ -42,6 +42,8 @@ const Reservations: React.FC = () => {
   });
   const [contracts, setContracts] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const emptyGuest = { full_name: '', email: '', phone: '', address: '', government_id_number: '' };
+  const [guest, setGuest] = useState<typeof emptyGuest | null>(null);
 
   useEffect(() => {
     fetchReservations();
@@ -144,6 +146,18 @@ const Reservations: React.FC = () => {
       });
       addToast('success', `Booking ${booking_status.replace('_', ' ')}`);
       fetchReservations();
+    } catch (error: any) {
+      addToast('error', errorText(error));
+    }
+  };
+
+  const saveGuest = async () => {
+    try {
+      const created = await customerService.createCustomer(guest!);
+      setCustomers([...customers, created]);
+      setFormData({ ...formData, customer: created.customer_id });
+      setGuest(null);
+      addToast('success', 'Customer created');
     } catch (error: any) {
       addToast('error', errorText(error));
     }
@@ -376,7 +390,22 @@ const Reservations: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                  <button type="button" className="btn btn-sm btn-secondary" style={{ marginTop: '0.5rem' }}
+                    onClick={() => setGuest(guest ? null : emptyGuest)}>
+                    {guest ? 'Cancel new customer' : '➕ New customer'}
+                  </button>
                 </div>
+                {guest && (
+                  <div className="form-group">
+                    {([['full_name', 'Guest name'], ['email', 'Guest email'], ['phone', 'Guest phone'],
+                      ['address', 'Guest address'], ['government_id_number', 'Guest ID / passport']] as const).map(([key, label]) => (
+                      <input key={key} className="form-input" placeholder={label} style={{ marginBottom: '0.5rem' }}
+                        value={guest[key]} onChange={(e) => setGuest({ ...guest, [key]: e.target.value })}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveGuest(); } }} />
+                    ))}
+                    <button type="button" className="btn btn-sm btn-primary" onClick={saveGuest}>Save customer</button>
+                  </div>
+                )}
                 <div className="form-group">
                   <label className="form-label">Room</label>
                   <select

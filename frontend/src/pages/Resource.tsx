@@ -83,7 +83,7 @@ const Resource: React.FC<{ config: ResourceConfig }> = ({ config }) => {
           return;
         }
       } else {
-        body[f.name] = f.type === 'checkbox' ? !!v : v === '' && f.optional ? null : v ?? '';
+        body[f.name] = f.type === 'checkbox' ? !!v : v ?? '';
       }
     }
     run(() => (form!.id ? api.patch(`/${endpoint}/${form!.id}/`, body) : api.post(`/${endpoint}/`, body)));

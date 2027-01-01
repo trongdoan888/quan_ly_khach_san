@@ -134,6 +134,12 @@ class OTATests(Base):
         self.assertTrue(Reservation.objects.filter(ota_booking_id='c').exists())
         self.assertTrue(Alert.objects.filter(kind='conflict').exists())
 
+    def test_conflict_uses_latest_ota_data(self):
+        stale = self.data('z', room_type='Gone')
+        OTAConfig.objects.create(source='expedia', hotel_id='1', simulated_feed=[self.data('z')])
+        self.assertEqual(services.sync_booking_from_ota('expedia', stale), 'success')
+        self.assertFalse(BookingConflict.objects.exists())
+
     def test_webhook_signature(self):
         OTAConfig.objects.create(source='expedia', hotel_id='1', webhook_secret='s3')
         body = json.dumps(self.data('w')).encode()
