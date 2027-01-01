@@ -14,7 +14,7 @@ class CustomerTests(TestCase):
             username='staff',
             email='staff@example.com',
             password='staff123',
-            role='staff',
+            role='receptionist',
             is_staff=True
         )
         
@@ -90,6 +90,8 @@ class CustomerTests(TestCase):
 
     def test_delete_customer(self):
         """Test deleting a customer"""
+        self.user.role = 'admin'
+        self.user.save()
         customer = Customer.objects.create(
             full_name='John Doe',
             email='john@example.com',

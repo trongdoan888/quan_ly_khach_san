@@ -1,16 +1,17 @@
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from authentication.permissions import ReadOnlyForAccountant
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters
 from django.db.models import Q
+from operations.views import Audited
 from .models import Customer
 from .serializers import CustomerSerializer
 
 
-class CustomerListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
+class CustomerListCreateView(Audited, generics.ListCreateAPIView):
+    permission_classes = [ReadOnlyForAccountant]
     queryset = Customer.objects.all()
     serializer_class = CustomerSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -20,26 +21,26 @@ class CustomerListCreateView(generics.ListCreateAPIView):
     ordering = ['full_name']
 
 
-class CustomerDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated]
+class CustomerDetailView(Audited, generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [ReadOnlyForAccountant]
     queryset = Customer.objects.all()
     serializer_class = CustomerSerializer
     lookup_field = 'customer_id'
     
     def perform_update(self, serializer):
         # Both admin and staff can update customers
-        serializer.save()
+        super().perform_update(serializer)
     
     def perform_destroy(self, instance):
         # Only admins can delete customers
         if self.request.user.role != 'admin':
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Only admins can delete customers")
-        instance.delete()
+        super().perform_destroy(instance)
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([ReadOnlyForAccountant])
 def customer_search(request):
     """
     Advanced customer search

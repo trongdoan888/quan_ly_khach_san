@@ -4,11 +4,14 @@ from django.db import models
 
 class User(AbstractUser):
     ROLE_CHOICES = [
+        ('receptionist', 'Receptionist'),
+        ('fom', 'Front Office Manager'),
+        ('sale', 'Sale'),
+        ('accountant', 'Accountant'),
         ('admin', 'Admin'),
-        ('staff', 'Staff'),
     ]
     
-    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='staff')
+    role = models.CharField(max_length=15, choices=ROLE_CHOICES, default='receptionist')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     

@@ -1,4 +1,8 @@
 from rest_framework import serializers
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied
+from operations.services import commission, price_stay
 from .models import Reservation
 from rooms.serializers import RoomSerializer
 from customers.serializers import CustomerSerializer
@@ -15,49 +19,46 @@ class ReservationSerializer(serializers.ModelSerializer):
         fields = [
             'reservation_number', 'customer', 'customer_details', 'customer_name',
             'room', 'room_details', 'room_number', 'check_in_date', 'check_out_date',
-            'number_of_guests', 'booking_status', 'created_at', 'updated_at'
+            'number_of_guests', 'booking_status', 'source', 'contract', 'ota_booking_id',
+            'total_price', 'commission_amount', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['reservation_number', 'created_at', 'updated_at']
+        read_only_fields = ['reservation_number', 'ota_booking_id', 'commission_amount', 'created_at', 'updated_at']
     
     def validate(self, attrs):
-        # Validate check-out date is after check-in date
-        if attrs.get('check_out_date') and attrs.get('check_in_date'):
-            if attrs['check_out_date'] <= attrs['check_in_date']:
-                raise serializers.ValidationError({
-                    "check_out_date": "Check-out date must be after check-in date."
-                })
+        user = self.context['request'].user
+        old = self.instance
+        status = attrs.get('booking_status', old.booking_status if old else 'pending')
+        if not old and status not in ('pending', 'confirmed'):
+            raise serializers.ValidationError({"booking_status": "New bookings start as pending or confirmed."})
+        if old and status != old.booking_status:
+            if status not in Reservation.TRANSITIONS.get(old.booking_status, []):
+                raise serializers.ValidationError(
+                    {"booking_status": f"Cannot change {old.booking_status} to {status}."})
+            if old.booking_status == 'checked_in' and status == 'cancelled' and user.role not in ('fom', 'admin'):
+                raise PermissionDenied("Cancelling after check-in needs FOM approval.")
+            if status == 'checked_in' and old.check_in_date > timezone.localdate():
+                raise serializers.ValidationError({"booking_status": "Too early to check in."})
         
-        # Validate number of guests doesn't exceed room capacity
-        if attrs.get('number_of_guests') and attrs.get('room'):
-            if attrs['number_of_guests'] > attrs['room'].capacity:
-                raise serializers.ValidationError({
-                    "number_of_guests": f"Number of guests cannot exceed room capacity of {attrs['room'].capacity}."
-                })
+        price = attrs.get('total_price')
+        if price is not None and (not old or price != old.total_price) and user.role not in ('fom', 'admin'):
+            raise PermissionDenied("Changing the price needs FOM approval.")
         
-        # Validate room is not in maintenance
-        if attrs.get('room') and attrs['room'].status == 'maintenance':
-            raise serializers.ValidationError({
-                "room": "Cannot book a room that is under maintenance."
-            })
+        # Let the model run the booking rules on a copy
+        obj = Reservation.objects.get(pk=old.pk) if old else Reservation()
+        for key, value in attrs.items():
+            setattr(obj, key, value)
+        try:
+            obj.clean()
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.message_dict)
         
-        # Check for double booking (critical business rule)
-        if attrs.get('room') and attrs.get('check_in_date') and attrs.get('check_out_date'):
-            from .models import Reservation
-            overlapping_reservations = Reservation.objects.filter(
-                room=attrs['room'],
-                booking_status__in=['pending', 'confirmed', 'completed']
-            ).exclude(
-                reservation_number=self.instance.reservation_number if self.instance else None
-            ).filter(
-                check_in_date__lt=attrs['check_out_date'],
-                check_out_date__gt=attrs['check_in_date']
-            )
-            
-            if overlapping_reservations.exists():
-                raise serializers.ValidationError({
-                    "room": "This room is already booked for the selected dates. Please choose different dates or another room."
-                })
-        
+        stay_changed = not old or any(
+            getattr(obj, f) != getattr(old, f) for f in ('room', 'check_in_date', 'check_out_date', 'source', 'contract'))
+        if price is None and stay_changed and obj.room:
+            attrs['total_price'] = price_stay(obj.room, obj.check_in_date, obj.check_out_date)
+        total = attrs.get('total_price', obj.total_price)
+        if total is not None and (stay_changed or price is not None):
+            attrs['commission_amount'] = commission(obj.source, total, obj.check_in_date, obj.contract)
         return attrs
 
 

@@ -609,3 +609,18 @@ For issues or questions:
 ---
 
 **Built with ❤️ using Django REST Framework and React TypeScript**
+
+
+## Indirect booking features
+
+Roles: `receptionist`, `fom`, `sale`, `accountant`, `admin`. Accounts are created by an admin under **Users**; there is no public sign-up.
+
+Screens: reservations with source and check-in/out, room map, blockages, quotes, partner contracts and allotments, payments and refunds, invoices, commission policies, dynamic prices, OTA connections, booking conflicts, alerts, audit log, reports.
+
+Run `start_backend.bat`, `start_frontend.bat` and `start_periodic.bat` (allotment release and OTA pull every 15 minutes).
+
+OTA webhook: `POST /api/ota/webhook/<booking_com|expedia|hotels_com>/` with header `X-Signature` = HMAC-SHA256 (hex) of the raw body using the connection's webhook secret. Body fields: `ota_booking_id`, `room_type`, `check_in_date`, `check_out_date`, `number_of_guests`, `guest_name`, `guest_email`, `guest_phone`, `cancelled`.
+
+Optional settings in `backend/.env`: `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (PostgreSQL), `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` (alerts by email), `VAT_RATE` (default 10).
+
+Not implemented: real OTA API clients (`SimulatedOTAClient` in `backend/operations/services.py` reads the JSON entered on the connection).

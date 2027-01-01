@@ -17,7 +17,7 @@ class ReservationTests(TestCase):
             username='staff',
             email='staff@example.com',
             password='staff123',
-            role='staff',
+            role='receptionist',
             is_staff=True
         )
         
@@ -276,6 +276,8 @@ class ReservationTests(TestCase):
 
     def test_delete_reservation(self):
         """Test deleting a reservation"""
+        self.user.role = 'admin'
+        self.user.save()
         today = datetime.now().date()
         reservation = Reservation.objects.create(
             reservation_number='RES001',
@@ -313,7 +315,7 @@ class ReservationTests(TestCase):
             'check_out_date': (today + timedelta(days=3)).isoformat(),
             'number_of_guests': 2
         }
-        response = self.client.post('/api/reservations/check-availability/', data, format='json')
+        response = self.client.get('/api/reservations/check-availability/', data)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         # Room should not be in available rooms
         room_ids = [room['id'] for room in response.data['available_rooms']]

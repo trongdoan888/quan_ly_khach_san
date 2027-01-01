@@ -18,24 +18,27 @@ class AuthenticationTests(TestCase):
             'last_name': 'User',
         }
 
-    def test_user_registration(self):
-        """Test user registration"""
-        response = self.client.post('/api/auth/register/', {
-            **self.user_data,
-            'password2': 'testpass123',
-            'role': 'staff'
-        })
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(User.objects.filter(username='testuser').exists())
+    def test_public_registration_is_closed(self):
+        response = self.client.post('/api/auth/register/', {**self.user_data, 'role': 'admin'})
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
-    def test_user_registration_password_mismatch(self):
-        """Test registration with mismatched passwords"""
-        response = self.client.post('/api/auth/register/', {
-            **self.user_data,
-            'password2': 'differentpass',
-            'role': 'staff'
-        })
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+    def test_cannot_escalate_own_role(self):
+        user = User.objects.create_user(username='u', password='testpass123')
+        self.client.force_authenticate(user)
+        self.client.patch('/api/auth/profile/', {'role': 'admin'})
+        user.refresh_from_db()
+        self.assertEqual(user.role, 'receptionist')
+
+    def test_role_permissions(self):
+        accountant = User.objects.create_user(username='a', password='x', role='accountant')
+        self.client.force_authenticate(accountant)
+        self.assertEqual(self.client.get('/api/rooms/').status_code, 403)
+        self.assertEqual(self.client.get('/api/reservations/').status_code, 200)
+        self.assertEqual(self.client.post('/api/reservations/', {}).status_code, 403)
+        self.assertEqual(self.client.post('/api/customers/', {}).status_code, 403)
+        staff = User.objects.create_user(username='s', password='x', is_staff=True)
+        self.client.force_authenticate(staff)
+        self.assertEqual(self.client.delete('/api/rooms/types/1/').status_code, 403)
 
     def test_user_login(self):
         """Test user login"""
@@ -44,7 +47,7 @@ class AuthenticationTests(TestCase):
             username='testuser',
             email='test@example.com',
             password='testpass123',
-            role='staff'
+            role='receptionist'
         )
         
         response = self.client.post('/api/auth/login/', {
@@ -74,7 +77,7 @@ class AuthenticationTests(TestCase):
             username='testuser',
             email='test@example.com',
             password='testpass123',
-            role='staff'
+            role='receptionist'
         )
         
         # Login

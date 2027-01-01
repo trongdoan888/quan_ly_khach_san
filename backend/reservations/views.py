@@ -1,6 +1,7 @@
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
+from authentication.permissions import NotAccountant, ReadOnlyForAccountant
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters
@@ -9,14 +10,17 @@ from datetime import datetime, timedelta
 from .models import Reservation
 from .serializers import ReservationSerializer, ReservationCreateSerializer, AvailabilitySerializer
 from rooms.models import Room
+from operations.models import BookingConflict
+from operations.services import apply_status, audit, free_rooms, notify
 
 
 class ReservationListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [ReadOnlyForAccountant]
     queryset = Reservation.objects.select_related('customer', 'room').all()
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['booking_status', 'room', 'customer']
-    search_fields = ['reservation_number', 'customer__full_name']
+    filterset_fields = {'booking_status': ['exact'], 'room': ['exact'], 'customer': ['exact'], 'source': ['exact'],
+                        'check_in_date': ['exact', 'gte', 'lte'], 'check_out_date': ['exact', 'gte', 'lte']}
+    search_fields = ['reservation_number', 'customer__full_name', 'customer__phone', 'room__room_number', 'ota_booking_id']
     ordering_fields = ['check_in_date', 'created_at']
     ordering = ['-created_at']
     
@@ -24,28 +28,38 @@ class ReservationListCreateView(generics.ListCreateAPIView):
         if self.request.method == 'POST':
             return ReservationCreateSerializer
         return ReservationSerializer
+    
+    def perform_create(self, serializer):
+        reservation = serializer.save()
+        audit(self.request.user, 'create', reservation.pk)
+        notify('new_booking', f'New booking {reservation.pk} from {reservation.source}')
 
 
 class ReservationDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [ReadOnlyForAccountant]
     queryset = Reservation.objects.select_related('customer', 'room').all()
     serializer_class = ReservationSerializer
     lookup_field = 'reservation_number'
     
     def perform_update(self, serializer):
-        # Both admin and staff can update reservations
-        serializer.save()
+        old = serializer.instance.booking_status
+        reservation = serializer.save()
+        if reservation.booking_status != old:
+            apply_status(reservation, reservation.booking_status)
+        audit(self.request.user, 'update', reservation.pk, f'{old} -> {reservation.booking_status}')
     
     def perform_destroy(self, instance):
         # Only admins can delete reservations
         if self.request.user.role != 'admin':
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Only admins can delete reservations")
+        number = instance.pk
         instance.delete()
+        audit(self.request.user, 'delete', number)
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([NotAccountant])
 def check_availability(request):
     """
     Check room availability for given dates
@@ -77,22 +91,11 @@ def check_availability(request):
             status=status.HTTP_400_BAD_REQUEST
         )
     
-    # Get all rooms that are not in maintenance
-    available_rooms = Room.objects.filter(status__in=['available', 'occupied'])
+    available_rooms = free_rooms(check_in, check_out)
     
     # If a specific room is provided, filter by it
     if room_id:
         available_rooms = available_rooms.filter(id=room_id)
-    
-    # Find rooms that have overlapping reservations (excluding cancelled)
-    overlapping_reservations = Reservation.objects.filter(
-        booking_status__in=['pending', 'confirmed', 'completed'],
-        check_in_date__lt=check_out,
-        check_out_date__gt=check_in
-    ).values_list('room_id', flat=True)
-    
-    # Filter out rooms with overlapping reservations
-    available_rooms = available_rooms.exclude(id__in=overlapping_reservations)
     
     # Filter by number of guests if provided
     if number_of_guests:
@@ -119,7 +122,7 @@ def reservation_statistics(request):
     from django.utils import timezone
     from rooms.models import Room
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Total rooms
     total_rooms = Room.objects.count()
@@ -132,19 +135,19 @@ def reservation_statistics(request):
     
     # Active reservations (pending, confirmed, or currently staying)
     active_reservations = Reservation.objects.filter(
-        booking_status__in=['pending', 'confirmed']
+        booking_status__in=['pending', 'confirmed', 'checked_in']
     ).count()
     
     # Today's check-ins
     today_checkins = Reservation.objects.filter(
         check_in_date=today,
-        booking_status__in=['confirmed', 'completed']
+        booking_status__in=['confirmed', 'checked_in', 'checked_out']
     ).count()
     
     # Today's check-outs
     today_checkouts = Reservation.objects.filter(
         check_out_date=today,
-        booking_status__in=['confirmed', 'completed']
+        booking_status__in=['confirmed', 'checked_in', 'checked_out']
     ).count()
     
     # Total customers
@@ -152,6 +155,7 @@ def reservation_statistics(request):
     total_customers = Customer.objects.count()
     
     return Response({
+        "pending_conflicts": BookingConflict.objects.filter(status='manual_review').count(),
         "total_rooms": total_rooms,
         "available_rooms": available_rooms,
         "occupied_rooms": occupied_rooms,

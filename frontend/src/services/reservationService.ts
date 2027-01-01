@@ -1,6 +1,11 @@
 import api from './api';
 
+export type BookingStatus = 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
+
 export interface Reservation {
+  source: string;
+  total_price: string | null;
+  contract: number | null;
   reservation_number: string;
   customer: string;
   customer_details: {
@@ -22,7 +27,7 @@ export interface Reservation {
   check_in_date: string;
   check_out_date: string;
   number_of_guests: number;
-  booking_status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
+  booking_status: BookingStatus;
   created_at: string;
   updated_at: string;
 }
@@ -33,7 +38,9 @@ export interface ReservationFormData {
   check_in_date: string;
   check_out_date: string;
   number_of_guests: number;
-  booking_status?: 'pending' | 'confirmed' | 'cancelled' | 'completed';
+  booking_status?: BookingStatus;
+  source?: string;
+  contract?: number | null;
 }
 
 export interface AvailabilityCheckData {
@@ -59,6 +66,7 @@ export interface DashboardStats {
   today_checkins: number;
   today_checkouts: number;
   occupancy_rate: number;
+  pending_conflicts: number;
 }
 
 export const reservationService = {

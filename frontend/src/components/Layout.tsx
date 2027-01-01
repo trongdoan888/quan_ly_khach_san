@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { resources } from '../pages/resources';
 
 const Layout: React.FC = () => {
   const { user, logout } = useAuth();
@@ -9,13 +10,21 @@ const Layout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { addToast } = useToast();
 
+  const role = user?.role || '';
+  const staff = ['receptionist', 'fom', 'sale', 'accountant'];
+  const page = (path: string, label: string, icon: string, read: string[]) => ({ path, label, icon, read });
   const navItems = [
-    { path: '/dashboard', label: 'Dashboard', icon: '📊', adminOnly: false },
-    { path: '/rooms', label: 'Rooms', icon: '🏠', adminOnly: false },
-    { path: '/customers', label: 'Customers', icon: '👥', adminOnly: false },
-    { path: '/reservations', label: 'Reservations', icon: '📅', adminOnly: false },
-    { path: '/availability', label: 'Availability', icon: '🔍', adminOnly: false },
-  ];
+    page('/dashboard', 'Dashboard', '📊', staff),
+    page('/reservations', 'Reservations', '📅', staff),
+    page('/room-map', 'Room map', '🗺️', ['receptionist', 'fom', 'sale']),
+    page('/rooms', 'Rooms', '🏠', ['receptionist', 'fom', 'sale']),
+    page('/availability', 'Availability', '🔍', ['receptionist', 'fom', 'sale']),
+    page('/customers', 'Customers', '👥', staff),
+    page('/quotes', 'Quotes', '💬', staff),
+    page('/reports', 'Reports', '📈', staff),
+    ...resources.map((r) => page(`/${r.path}`, r.title, r.menu, r.read)),
+    page('/help', 'Help', '❓', staff),
+  ].filter((item) => role === 'admin' || item.read.includes(role));
 
   const handleLogout = async () => {
     try {
@@ -61,8 +70,8 @@ const Layout: React.FC = () => {
         </div>
 
         {/* Navigation */}
-        <nav style={{ flex: 1, padding: '1rem 0' }}>
-          {navItems.filter(item => !item.adminOnly || user?.role === 'admin').map((item) => {
+        <nav style={{ flex: 1, padding: '1rem 0', overflowY: 'auto' }}>
+          {navItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
               <Link
@@ -138,6 +147,7 @@ const Layout: React.FC = () => {
       <main
         style={{
           flex: 1,
+          minWidth: 0,
           marginLeft: sidebarOpen ? '260px' : '70px',
           transition: 'margin-left 0.3s ease',
           padding: '2rem',

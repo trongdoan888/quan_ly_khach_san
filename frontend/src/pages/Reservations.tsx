@@ -1,8 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { reservationService, Reservation } from '../services/reservationService';
+import { SOURCES } from './resources';
+import api from '../services/api';
+import { reservationService, Reservation, BookingStatus } from '../services/reservationService';
 import { customerService, Customer } from '../services/customerService';
 import { roomService, Room } from '../services/roomService';
 import { useToast } from '../contexts/ToastContext';
+import { useAuth } from '../contexts/AuthContext';
+import { errorText } from './Resource';
+
+const NEXT: Partial<Record<BookingStatus, [BookingStatus, string][]>> = {
+  pending: [['confirmed', 'Confirm'], ['cancelled', 'Cancel']],
+  confirmed: [['checked_in', 'Check in'], ['no_show', 'No show'], ['cancelled', 'Cancel']],
+  checked_in: [['checked_out', 'Check out']],
+};
 
 const Reservations: React.FC = () => {
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -17,6 +27,8 @@ const Reservations: React.FC = () => {
     room: '',
   });
   const { addToast } = useToast();
+  const { user } = useAuth();
+  const canEdit = user?.role !== 'accountant';
 
   const [formData, setFormData] = useState({
     customer: '',
@@ -24,13 +36,20 @@ const Reservations: React.FC = () => {
     check_in_date: '',
     check_out_date: '',
     number_of_guests: 1,
-    booking_status: 'pending' as 'pending' | 'confirmed' | 'cancelled' | 'completed',
+    booking_status: 'pending' as BookingStatus,
+    source: 'walk_in',
+    contract: null as number | null,
   });
+  const [contracts, setContracts] = useState<any[]>([]);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     fetchReservations();
     fetchCustomers();
-    fetchRooms();
+    if (canEdit) {
+      fetchRooms();
+      api.get('/contracts/').then((res) => setContracts(res.data.filter((c: any) => c.status === 'active'))).catch(() => {});
+    }
   }, []);
 
   const fetchReservations = async () => {
@@ -70,6 +89,7 @@ const Reservations: React.FC = () => {
       if (filters.status) params.booking_status = filters.status;
       if (filters.customer) params.customer = filters.customer;
       if (filters.room) params.room = filters.room;
+      if (search) params.search = search;
       
       const data = await reservationService.getReservations(params);
       setReservations(data.results);
@@ -94,6 +114,8 @@ const Reservations: React.FC = () => {
       check_out_date: reservation.check_out_date,
       number_of_guests: reservation.number_of_guests,
       booking_status: reservation.booking_status,
+      source: reservation.source,
+      contract: reservation.contract,
     });
     setShowModal(true);
   };
@@ -114,6 +136,19 @@ const Reservations: React.FC = () => {
     }
   };
 
+  const changeStatus = async (reservation: Reservation, booking_status: BookingStatus) => {
+    try {
+      await reservationService.updateReservation(reservation.reservation_number, {
+        customer: reservation.customer, room: reservation.room, check_in_date: reservation.check_in_date,
+        check_out_date: reservation.check_out_date, number_of_guests: reservation.number_of_guests, booking_status,
+      });
+      addToast('success', `Booking ${booking_status.replace('_', ' ')}`);
+      fetchReservations();
+    } catch (error: any) {
+      addToast('error', errorText(error));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -129,7 +164,7 @@ const Reservations: React.FC = () => {
       fetchReservations();
     } catch (error: any) {
       if (error.response?.status === 403) {
-        addToast('error', 'Only admins can create or update reservations');
+        addToast('error', errorText(error));
       } else {
         const errors = error.response?.data;
         if (typeof errors === 'object') {
@@ -148,7 +183,9 @@ const Reservations: React.FC = () => {
       pending: 'badge-warning',
       confirmed: 'badge-success',
       cancelled: 'badge-error',
-      completed: 'badge-info',
+      checked_in: 'badge-info',
+      checked_out: 'badge-info',
+      no_show: 'badge-error',
     };
     return <span className={`badge ${colors[status as keyof typeof colors]}`}>{status}</span>;
   };
@@ -168,10 +205,14 @@ const Reservations: React.FC = () => {
           <h1 style={{ marginBottom: '0.5rem' }}>Reservations</h1>
           <p style={{ color: '#6B7280' }}>Manage hotel reservations</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+        {canEdit && (<button className="btn btn-primary" onClick={() => setShowModal(true)}>
           <span>➕</span> New Reservation
-        </button>
+        </button>)}
       </div>
+
+      <input className="form-input" style={{ marginBottom: '1rem' }} value={search}
+        placeholder="Search number, guest, phone, room, OTA id — press Enter"
+        onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleFilter()} />
 
       {/* Filters */}
       <div className="card" style={{ marginBottom: '1.5rem' }}>
@@ -187,8 +228,10 @@ const Reservations: React.FC = () => {
                 <option value="">All Status</option>
                 <option value="pending">Pending</option>
                 <option value="confirmed">Confirmed</option>
+                <option value="checked_in">Checked in</option>
+                <option value="checked_out">Checked out</option>
                 <option value="cancelled">Cancelled</option>
-                <option value="completed">Completed</option>
+                <option value="no_show">No show</option>
               </select>
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -246,13 +289,15 @@ const Reservations: React.FC = () => {
                 <th>Check-out</th>
                 <th>Guests</th>
                 <th>Status</th>
+                <th>Source</th>
+                <th>Total</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {reservations.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '2rem' }}>
+                  <td colSpan={10} style={{ textAlign: 'center', padding: '2rem' }}>
                     <div className="empty-state">
                       <div className="empty-state-icon">📅</div>
                       <div className="empty-state-text">No reservations found</div>
@@ -270,8 +315,15 @@ const Reservations: React.FC = () => {
                     <td>{new Date(reservation.check_out_date).toLocaleDateString()}</td>
                     <td>{reservation.number_of_guests}</td>
                     <td>{getStatusBadge(reservation.booking_status)}</td>
+                    <td>{reservation.source}</td>
+                    <td>{reservation.total_price}</td>
                     <td>
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <div style={{ display: canEdit ? 'flex' : 'none', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        {NEXT[reservation.booking_status]?.map(([status, label]) => (
+                          <button key={status} className="btn btn-sm btn-primary" onClick={() => changeStatus(reservation, status)}>
+                            {label}
+                          </button>
+                        ))}
                         <button
                           className="btn btn-sm btn-secondary"
                           onClick={() => handleEdit(reservation)}
@@ -374,6 +426,21 @@ const Reservations: React.FC = () => {
                     min="1"
                   />
                 </div>
+                <div className="grid grid-cols-2" style={{ gap: '1rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Source</label>
+                    <select className="form-select" value={formData.source} onChange={(e) => setFormData({ ...formData, source: e.target.value })}>
+                      {SOURCES.map((s) => <option key={s}>{s}</option>)}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Partner contract</label>
+                    <select className="form-select" value={formData.contract ?? ''} onChange={(e) => setFormData({ ...formData, contract: e.target.value ? Number(e.target.value) : null })}>
+                      <option value="">None</option>
+                      {contracts.map((c) => <option key={c.id} value={c.id}>{c.partner}</option>)}
+                    </select>
+                  </div>
+                </div>
                 <div className="form-group">
                   <label className="form-label">Booking Status</label>
                   <select
@@ -384,8 +451,10 @@ const Reservations: React.FC = () => {
                   >
                     <option value="pending">Pending</option>
                     <option value="confirmed">Confirmed</option>
+                    <option value="checked_in">Checked in</option>
+                    <option value="checked_out">Checked out</option>
                     <option value="cancelled">Cancelled</option>
-                    <option value="completed">Completed</option>
+                    <option value="no_show">No show</option>
                   </select>
                 </div>
               </div>

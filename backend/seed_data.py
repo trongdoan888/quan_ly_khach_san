@@ -40,8 +40,8 @@ def generate_sample_data():
             'email': 'staff@hotel.com',
             'first_name': 'Staff',
             'last_name': 'User',
-            'role': 'staff',
-            'is_staff': True
+            'role': 'receptionist',
+            'is_staff': False
         }
     )
     if created:
@@ -189,7 +189,7 @@ def generate_sample_data():
             # Check for double booking
             overlapping = Reservation.objects.filter(
                 room=room,
-                booking_status__in=['pending', 'confirmed', 'completed'],
+                booking_status__in=['pending', 'confirmed', 'checked_out'],
                 check_in_date__lt=check_out,
                 check_out_date__gt=check_in
             ).exists()
@@ -199,7 +199,7 @@ def generate_sample_data():
             
             # Random booking status
             if check_in < today:
-                status = random.choice(['completed', 'cancelled'])
+                status = random.choice(['checked_out', 'cancelled'])
             elif check_in == today:
                 status = random.choice(['confirmed', 'pending'])
             else:
@@ -264,8 +264,8 @@ def seed_data():
             'email': 'staff@hotel.com',
             'first_name': 'Staff',
             'last_name': 'User',
-            'role': 'staff',
-            'is_staff': True
+            'role': 'receptionist',
+            'is_staff': False
         }
     )
     if created:
@@ -387,8 +387,8 @@ def seed_data():
         (customers[3], rooms[20], today - timedelta(days=3), today + timedelta(days=1), 4, 'confirmed'),
         
         # Past completed reservations
-        (customers[4], rooms[0], today - timedelta(days=20), today - timedelta(days=15), 2, 'completed'),
-        (customers[5], rooms[1], today - timedelta(days=15), today - timedelta(days=10), 2, 'completed'),
+        (customers[4], rooms[0], today - timedelta(days=20), today - timedelta(days=15), 2, 'checked_out'),
+        (customers[5], rooms[1], today - timedelta(days=15), today - timedelta(days=10), 2, 'checked_out'),
         
         # Cancelled reservations
         (customers[6], rooms[4], today + timedelta(days=10), today + timedelta(days=15), 2, 'cancelled'),

@@ -3,15 +3,24 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from rooms.models import Room
 from customers.models import Customer
+from operations.models import SOURCE_CHOICES
 
 
 class Reservation(models.Model):
     BOOKING_STATUS_CHOICES = [
         ('pending', 'Pending'),
         ('confirmed', 'Confirmed'),
+        ('checked_in', 'Checked in'),
+        ('checked_out', 'Checked out'),
         ('cancelled', 'Cancelled'),
-        ('completed', 'Completed'),
+        ('no_show', 'No show'),
     ]
+    ACTIVE = ['pending', 'confirmed', 'checked_in', 'checked_out']
+    TRANSITIONS = {
+        'pending': ['confirmed', 'cancelled'],
+        'confirmed': ['checked_in', 'cancelled', 'no_show'],
+        'checked_in': ['checked_out', 'cancelled'],
+    }
     
     reservation_number = models.CharField(max_length=20, unique=True, primary_key=True)
     customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, related_name='reservations')
@@ -20,6 +29,11 @@ class Reservation(models.Model):
     check_out_date = models.DateField()
     number_of_guests = models.IntegerField()
     booking_status = models.CharField(max_length=20, choices=BOOKING_STATUS_CHOICES, default='pending')
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='walk_in')
+    ota_booking_id = models.CharField(max_length=100, blank=True)
+    contract = models.ForeignKey('operations.Contract', on_delete=models.PROTECT, null=True, blank=True)
+    total_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
@@ -44,33 +58,35 @@ class Reservation(models.Model):
         if self.check_out_date <= self.check_in_date:
             raise ValidationError({"check_out_date": "Check-out date must be after check-in date."})
         
-        # Validate number of guests doesn't exceed room capacity
-        if self.room and self.number_of_guests > self.room.capacity:
+        # Availability only matters while the booking still holds a room
+        if not self.room or self.booking_status not in ('pending', 'confirmed', 'checked_in'):
+            return
+        
+        # Status-only changes (check-in, confirm) must not be re-validated
+        old = Reservation.objects.filter(pk=self.pk).first()
+        if old and old.booking_status in self.ACTIVE and all(
+                getattr(old, f) == getattr(self, f) for f in
+                ('room_id', 'check_in_date', 'check_out_date', 'number_of_guests', 'contract_id')):
+            return
+        
+        if self.number_of_guests > self.room.capacity:
             raise ValidationError({"number_of_guests": f"Number of guests cannot exceed room capacity of {self.room.capacity}."})
         
-        # Validate room is not in maintenance
-        if self.room and self.room.status == 'maintenance':
+        if self.room.status == 'maintenance':
             raise ValidationError({"room": "Cannot book a room that is under maintenance."})
         
-        # Check for double booking (critical business rule)
-        # Only check if room is set
-        if self.room:
-            overlapping_reservations = Reservation.objects.filter(
-                room=self.room,
-                booking_status__in=['pending', 'confirmed', 'completed']
-            ).exclude(
-                reservation_number=self.reservation_number if self.reservation_number else None
-            ).filter(
-                # Overlap condition: existing_check_in < requested_check_out AND existing_check_out > requested_check_in
-                check_in_date__lt=self.check_out_date,
-                check_out_date__gt=self.check_in_date
-            )
-            
-            if overlapping_reservations.exists():
-                raise ValidationError({
-                    "room": "This room is already booked for the selected dates. Please choose different dates or another room."
-                })
+        # Double booking and blocked dates (critical business rule)
+        from operations.services import check_allotment, free_rooms
+        # ponytail: check-then-save is not locked; use select_for_update on PostgreSQL if desks collide
+        if not free_rooms(self.check_in_date, self.check_out_date, self.pk).filter(pk=self.room_id).exists():
+            raise ValidationError({
+                "room": "This room is already booked or blocked for the selected dates. Please choose different dates or another room."
+            })
+        check_allotment(self)
     
     def save(self, *args, **kwargs):
+        if self.total_price is None and self.room and self.check_out_date > self.check_in_date:
+            from operations.services import price_stay
+            self.total_price = price_stay(self.room, self.check_in_date, self.check_out_date)
         self.full_clean()
         super().save(*args, **kwargs)

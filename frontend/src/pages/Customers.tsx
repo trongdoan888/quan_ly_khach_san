@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { customerService, Customer } from '../services/customerService';
 import { useToast } from '../contexts/ToastContext';
+import { useAuth } from '../contexts/AuthContext';
 
 const Customers: React.FC = () => {
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -9,6 +10,8 @@ const Customers: React.FC = () => {
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const { addToast } = useToast();
+  const { user } = useAuth();
+  const canEdit = user?.role !== 'accountant';
 
   const [formData, setFormData] = useState({
     customer_id: '',
@@ -124,9 +127,9 @@ const Customers: React.FC = () => {
           <h1 style={{ marginBottom: '0.5rem' }}>Customers</h1>
           <p style={{ color: '#6B7280' }}>Manage your hotel customers</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+        {canEdit && (<button className="btn btn-primary" onClick={() => setShowModal(true)}>
           <span>➕</span> Add Customer
-        </button>
+        </button>)}
       </div>
 
       {/* Search */}
@@ -186,7 +189,7 @@ const Customers: React.FC = () => {
                     <td>{customer.phone}</td>
                     <td>{customer.masked_government_id}</td>
                     <td>
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <div style={{ display: canEdit ? 'flex' : 'none', gap: '0.5rem' }}>
                         <button
                           className="btn btn-sm btn-secondary"
                           onClick={() => handleEdit(customer)}

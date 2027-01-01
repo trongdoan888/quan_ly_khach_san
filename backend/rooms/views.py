@@ -1,15 +1,16 @@
 from rest_framework import generics, status, filters
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from authentication.permissions import IsAdminRole, NotAccountant
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Q
+from operations.views import Audited
 from .models import Room, RoomType
 from .serializers import RoomSerializer, RoomTypeSerializer, RoomSearchSerializer
 
 
-class RoomTypeListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
+class RoomTypeListCreateView(Audited, generics.ListCreateAPIView):
+    permission_classes = [NotAccountant]
     queryset = RoomType.objects.all()
     serializer_class = RoomTypeSerializer
     pagination_class = None  # Disable pagination for room types
@@ -19,17 +20,17 @@ class RoomTypeListCreateView(generics.ListCreateAPIView):
         if self.request.user.role != 'admin':
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Only admins can create room types")
-        serializer.save()
+        super().perform_create(serializer)
 
 
-class RoomTypeDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated, IsAdminUser]
+class RoomTypeDetailView(Audited, generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAdminRole]
     queryset = RoomType.objects.all()
     serializer_class = RoomTypeSerializer
 
 
-class RoomListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated]
+class RoomListCreateView(Audited, generics.ListCreateAPIView):
+    permission_classes = [NotAccountant]
     queryset = Room.objects.select_related('room_type').all()
     serializer_class = RoomSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -43,31 +44,32 @@ class RoomListCreateView(generics.ListCreateAPIView):
         if self.request.user.role != 'admin':
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Only admins can create rooms")
-        serializer.save()
+        super().perform_create(serializer)
 
 
-class RoomDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated]
+class RoomDetailView(Audited, generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [NotAccountant]
     queryset = Room.objects.select_related('room_type').all()
     serializer_class = RoomSerializer
     
     def perform_update(self, serializer):
         # Only admins can update rooms
-        if self.request.user.role != 'admin':
+        role = self.request.user.role
+        if role != 'admin' and not (role in ('receptionist', 'fom') and set(self.request.data) == {'status'}):
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Only admins can update rooms")
-        serializer.save()
+        super().perform_update(serializer)
     
     def perform_destroy(self, instance):
         # Only admins can delete rooms
         if self.request.user.role != 'admin':
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("Only admins can delete rooms")
-        instance.delete()
+        super().perform_destroy(instance)
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([NotAccountant])
 def room_search(request):
     """
     Advanced room search with multiple filters

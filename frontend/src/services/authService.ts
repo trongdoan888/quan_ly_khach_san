@@ -5,16 +5,6 @@ export interface LoginCredentials {
   password: string;
 }
 
-export interface RegisterData {
-  username: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  password: string;
-  password2: string;
-  role?: string;
-}
-
 export interface AuthResponse {
   access: string;
   refresh: string;
@@ -37,11 +27,6 @@ export const authService = {
     localStorage.setItem('refresh_token', refresh);
     
     return { access, refresh, user };
-  },
-
-  register: async (data: RegisterData): Promise<any> => {
-    const response = await api.post('/auth/register/', data);
-    return response.data;
   },
 
   logout: async (): Promise<void> => {

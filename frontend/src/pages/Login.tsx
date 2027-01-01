@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 
@@ -18,7 +18,7 @@ const Login: React.FC = () => {
     try {
       await login({ username, password });
       addToast('success', 'Login successful!');
-      navigate('/dashboard');
+      navigate('/');
     } catch (error: any) {
       addToast('error', error.response?.data?.detail || 'Login failed. Please try again.');
     } finally {
@@ -382,27 +382,6 @@ const Login: React.FC = () => {
               )}
             </button>
           </form>
-
-          <div style={{ textAlign: 'center', marginTop: '1.5rem', color: '#6B7280' }}>
-            Don't have an account?{' '}
-            <Link
-              to="/register"
-              style={{
-                color: '#C9A227',
-                textDecoration: 'none',
-                fontWeight: 600,
-                transition: 'color 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#B8921F';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = '#C9A227';
-              }}
-            >
-              Create Account
-            </Link>
-          </div>
 
           <div
             style={{

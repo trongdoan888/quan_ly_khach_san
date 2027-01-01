@@ -488,3 +488,9 @@ h6 { font-size: 1rem; }
 .empty-state-subtext {
   font-size: 0.875rem;
 }
+
+/* Keep row actions reachable on 1366px screens */
+.table th, .table td { padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0.875rem; }
+.table th:last-child, .table td:last-child { position: sticky; right: 0; box-shadow: -4px 0 6px -4px rgba(0, 0, 0, 0.2); }
+.table td:last-child { background: #fff; max-width: 190px; }
+.table th:last-child { background: #0F172A; }
