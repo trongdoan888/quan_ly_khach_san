@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -34,6 +35,17 @@ class Reservation(models.Model):
     contract = models.ForeignKey('operations.Contract', on_delete=models.PROTECT, null=True, blank=True)
     total_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    extra_adults = models.PositiveSmallIntegerField(default=0)
+    extra_children = models.PositiveSmallIntegerField(default=0)
+    extra_beds = models.PositiveSmallIntegerField(default=0)
+    airport_transfer = models.CharField(max_length=10, blank=True, choices=[
+        ('pickup4', 'Pick-up, 4 seats'), ('dropoff4', 'Drop-off, 4 seats'),
+        ('pickup7', 'Pick-up, 7 seats'), ('dropoff7', 'Drop-off, 7 seats')])
+    surcharge = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    cancel_reason = models.CharField(max_length=300, blank=True)
+    cancel_fee = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
@@ -79,8 +91,10 @@ class Reservation(models.Model):
         from operations.services import check_allotment, free_rooms
         # ponytail: check-then-save is not locked; use select_for_update on PostgreSQL if desks collide
         if not free_rooms(self.check_in_date, self.check_out_date, self.pk).filter(pk=self.room_id).exists():
+            others = ', '.join(free_rooms(self.check_in_date, self.check_out_date).values_list('room_number', flat=True)[:8])
             raise ValidationError({
-                "room": "This room is already booked or blocked for the selected dates. Please choose different dates or another room."
+                "room": "This room is already booked or blocked for the selected dates. "
+                        + (f"Free rooms: {others}." if others else "No room is free; try other dates.")
             })
         check_allotment(self)
     

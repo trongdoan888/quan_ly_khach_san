@@ -192,3 +192,5 @@ $RECYCLE.BIN/
 *.msm
 *.msp
 *.lnk
+# uploaded contract documents
+backend/media/

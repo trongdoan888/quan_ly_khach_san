@@ -5,7 +5,7 @@ from .models import Room, RoomType
 class RoomTypeSerializer(serializers.ModelSerializer):
     class Meta:
         model = RoomType
-        fields = ['id', 'name', 'description', 'base_price', 'created_at', 'updated_at']
+        fields = ['id', 'name', 'description', 'base_price', 'amenities', 'created_at', 'updated_at']
         read_only_fields = ['id', 'created_at', 'updated_at']
 
 

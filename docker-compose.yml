@@ -10,6 +10,10 @@ x-backend: &backend
     - DB_NAME=hotel_reservation
     - DB_USER=postgres
     - DB_PASSWORD=${DB_PASSWORD:?set DB_PASSWORD in .env}
+    - FIELD_ENCRYPTION_KEY=${FIELD_ENCRYPTION_KEY:-}
+    - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
+  volumes:
+    - media:/app/media
 
 services:
   backend:
@@ -48,4 +52,5 @@ services:
       retries: 20
 
 volumes:
+  media:
   postgres_data:

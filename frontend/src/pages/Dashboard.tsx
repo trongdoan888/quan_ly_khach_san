@@ -5,6 +5,7 @@ import api from '../services/api';
 import { reservationService, DashboardStats } from '../services/reservationService';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { can } from '../services/can';
 
 const iso = (day: Date) => day.toLocaleDateString('sv-SE');
 
@@ -17,7 +18,7 @@ const Dashboard: React.FC = () => {
 
   useEffect(() => {
     reservationService.getStatistics().then(setStats).catch(() => addToast('error', t('Failed to load dashboard statistics')));
-    api.get('/alerts/').then((r) => setAlerts(r.data.results)).catch(() => {}); // FOM, accountant and admin only
+    if (can(user, 'alerts')) api.get('/alerts/').then((r) => setAlerts(r.data.results)).catch(() => {});
     const now = new Date();
     const start = iso(new Date(now.getFullYear(), now.getMonth(), 1));
     const end = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
@@ -44,8 +45,8 @@ const Dashboard: React.FC = () => {
           <p>{t('Here is how the house looks today.')}</p>
         </div>
         <div className="actions">
-          <Link className="btn btn-gold" to="/reservations">{t('New reservation')}</Link>
-          {user?.role !== 'accountant' && <Link className="btn btn-ghost" to="/room-map">{t('Room map')}</Link>}
+          {can(user, 'reservations', true) && <Link className="btn btn-gold" to="/reservations">{t('New reservation')}</Link>}
+          {can(user, 'rooms') && <Link className="btn btn-ghost" to="/room-map">{t('Room map')}</Link>}
           <Link className="btn btn-ghost" to="/reports">{t('Reports')}</Link>
         </div>
       </section>

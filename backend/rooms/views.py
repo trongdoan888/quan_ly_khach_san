@@ -1,6 +1,7 @@
 from rest_framework import generics, status, filters
 from rest_framework.decorators import api_view, permission_classes
-from authentication.permissions import IsAdminRole, NotAccountant
+from authentication.permissions import allowed, can
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Q
@@ -9,28 +10,35 @@ from .models import Room, RoomType
 from .serializers import RoomSerializer, RoomTypeSerializer, RoomSearchSerializer
 
 
+class RoomsRead(IsAuthenticated):
+    """Reading needs the 'rooms' right; each write checks its own right."""
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and (
+            request.method not in ('GET', 'HEAD', 'OPTIONS') or allowed(request.user, 'rooms'))
+
+
 class RoomTypeListCreateView(Audited, generics.ListCreateAPIView):
-    permission_classes = [NotAccountant]
+    permission_classes = [RoomsRead]
     queryset = RoomType.objects.all()
     serializer_class = RoomTypeSerializer
     pagination_class = None  # Disable pagination for room types
     
     def perform_create(self, serializer):
         # Only admins can create room types
-        if self.request.user.role != 'admin':
+        if not allowed(self.request.user, 'resources', write=True):
             from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied("Only admins can create room types")
+            raise PermissionDenied("You may not create room types")
         super().perform_create(serializer)
 
 
 class RoomTypeDetailView(Audited, generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAdminRole]
+    permission_classes = [can('resources')]
     queryset = RoomType.objects.all()
     serializer_class = RoomTypeSerializer
 
 
 class RoomListCreateView(Audited, generics.ListCreateAPIView):
-    permission_classes = [NotAccountant]
+    permission_classes = [RoomsRead]
     queryset = Room.objects.select_related('room_type').all()
     serializer_class = RoomSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -41,35 +49,36 @@ class RoomListCreateView(Audited, generics.ListCreateAPIView):
     
     def perform_create(self, serializer):
         # Only admins can create rooms
-        if self.request.user.role != 'admin':
+        if not allowed(self.request.user, 'resources', write=True):
             from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied("Only admins can create rooms")
+            raise PermissionDenied("You may not create rooms")
         super().perform_create(serializer)
 
 
 class RoomDetailView(Audited, generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [NotAccountant]
+    permission_classes = [RoomsRead]
     queryset = Room.objects.select_related('room_type').all()
     serializer_class = RoomSerializer
     
     def perform_update(self, serializer):
         # Only admins can update rooms
-        role = self.request.user.role
-        if role != 'admin' and not (role in ('receptionist', 'fom') and set(self.request.data) == {'status'}):
+        user = self.request.user
+        status_only = set(self.request.data) == {'status'}
+        if not (allowed(user, 'resources', write=True) or status_only and allowed(user, 'room_status', write=True)):
             from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied("Only admins can update rooms")
+            raise PermissionDenied("You may not update this room")
         super().perform_update(serializer)
     
     def perform_destroy(self, instance):
         # Only admins can delete rooms
-        if self.request.user.role != 'admin':
+        if not allowed(self.request.user, 'resources', write=True):
             from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied("Only admins can delete rooms")
+            raise PermissionDenied("You may not delete rooms")
         super().perform_destroy(instance)
 
 
 @api_view(['GET'])
-@permission_classes([NotAccountant])
+@permission_classes([can('rooms')])
 def room_search(request):
     """
     Advanced room search with multiple filters

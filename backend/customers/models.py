@@ -1,6 +1,7 @@
 from django.db import models
 import re
 import uuid
+from operations.crypto import EncryptedCharField
 
 
 class Customer(models.Model):
@@ -9,7 +10,7 @@ class Customer(models.Model):
     email = models.EmailField(unique=True)
     phone = models.CharField(max_length=20)
     address = models.TextField()
-    government_id_number = models.CharField(max_length=50, unique=True)
+    government_id_number = EncryptedCharField(max_length=255, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
@@ -21,7 +22,6 @@ class Customer(models.Model):
         indexes = [
             models.Index(fields=['customer_id']),
             models.Index(fields=['email']),
-            models.Index(fields=['government_id_number']),
         ]
     
     def __str__(self):

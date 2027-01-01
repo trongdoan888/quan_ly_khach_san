@@ -18,7 +18,7 @@ export interface Room {
   floor: number;
   capacity: number;
   price_per_night: number | string;
-  status: 'available' | 'occupied' | 'maintenance';
+  status: 'available' | 'occupied' | 'maintenance' | 'dirty' | 'cleaning';
   description: string;
   created_at: string;
   updated_at: string;
@@ -30,7 +30,7 @@ export interface RoomFormData {
   floor: number;
   capacity: number;
   price_per_night: number;
-  status: 'available' | 'occupied' | 'maintenance';
+  status: 'available' | 'occupied' | 'maintenance' | 'dirty' | 'cleaning';
   description: string;
 }
 

@@ -3,6 +3,8 @@ import { t } from '../i18n';
 import { customerService, Customer } from '../services/customerService';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
+import { Link } from 'react-router-dom';
+import { can } from '../services/can';
 
 const Customers: React.FC = () => {
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -12,7 +14,7 @@ const Customers: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const { addToast } = useToast();
   const { user } = useAuth();
-  const canEdit = user?.role !== 'accountant';
+  const canEdit = can(user, 'customers', true);
 
   const [formData, setFormData] = useState({
     customer_id: '',
@@ -92,6 +94,9 @@ const Customers: React.FC = () => {
         await customerService.updateCustomer(editingCustomer.customer_id, government_id_number ? formData : rest);
         addToast('success', t('Customer updated successfully'));
       } else {
+        const same = await customerService.searchCustomers(formData.phone);
+        if (same.some((c) => c.phone === formData.phone)
+          && !confirm(t('A customer with this phone number already exists. Create another?'))) return;
         await customerService.createCustomer(formData);
         addToast('success', t('Customer created successfully'));
       }
@@ -192,6 +197,7 @@ const Customers: React.FC = () => {
                     <td>{customer.masked_government_id}</td>
                     <td>
                       <div style={{ display: canEdit ? 'flex' : 'none', gap: '0.5rem' }}>
+                        <Link className="btn btn-sm btn-secondary" to={`/reservations?customer=${customer.customer_id}`}>{t('History')}</Link>
                         <button
                           className="btn btn-sm btn-secondary"
                           onClick={() => handleEdit(customer)}

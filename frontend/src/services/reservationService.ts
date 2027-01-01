@@ -3,6 +3,14 @@ import api from './api';
 export type BookingStatus = 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
 
 export interface Reservation {
+  extra_adults: number;
+  extra_children: number;
+  extra_beds: number;
+  airport_transfer: string;
+  surcharge: string;
+  paid: string;
+  balance: string;
+  cancel_fee_if_cancelled: string | null;
   source: string;
   total_price: string | null;
   contract: number | null;
@@ -41,6 +49,11 @@ export interface ReservationFormData {
   booking_status?: BookingStatus;
   source?: string;
   contract?: number | null;
+  extra_adults?: number;
+  extra_children?: number;
+  extra_beds?: number;
+  airport_transfer?: string;
+  cancel_reason?: string;
 }
 
 export interface AvailabilityCheckData {

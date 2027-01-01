@@ -1,6 +1,6 @@
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
-from authentication.permissions import ReadOnlyForAccountant
+from authentication.permissions import can
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters
@@ -11,7 +11,7 @@ from .serializers import CustomerSerializer
 
 
 class CustomerListCreateView(Audited, generics.ListCreateAPIView):
-    permission_classes = [ReadOnlyForAccountant]
+    permission_classes = [can('customers')]
     queryset = Customer.objects.all()
     serializer_class = CustomerSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -22,7 +22,7 @@ class CustomerListCreateView(Audited, generics.ListCreateAPIView):
 
 
 class CustomerDetailView(Audited, generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [ReadOnlyForAccountant]
+    permission_classes = [can('customers')]
     queryset = Customer.objects.all()
     serializer_class = CustomerSerializer
     lookup_field = 'customer_id'
@@ -40,7 +40,7 @@ class CustomerDetailView(Audited, generics.RetrieveUpdateDestroyAPIView):
 
 
 @api_view(['GET'])
-@permission_classes([ReadOnlyForAccountant])
+@permission_classes([can('customers')])
 def customer_search(request):
     """
     Advanced customer search

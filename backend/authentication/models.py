@@ -9,6 +9,9 @@ class User(AbstractUser):
         ('sale', 'Sale'),
         ('accountant', 'Accountant'),
         ('admin', 'Admin'),
+        ('housekeeping', 'Housekeeping'),
+        ('hr', 'Human resources'),
+        ('owner', 'Hotel owner'),
     ]
     
     role = models.CharField(max_length=15, choices=ROLE_CHOICES, default='receptionist')
@@ -22,3 +25,14 @@ class User(AbstractUser):
     
     def __str__(self):
         return f"{self.username} ({self.role})"
+
+
+class RolePermission(models.Model):
+    """An admin's override of the default rights (permissions.DEFAULTS) of a role on one module."""
+    role = models.CharField(max_length=15, choices=User.ROLE_CHOICES)
+    module = models.CharField(max_length=30)
+    can_read = models.BooleanField(default=False)
+    can_write = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['role', 'module'], name='one_right_per_role_module')]

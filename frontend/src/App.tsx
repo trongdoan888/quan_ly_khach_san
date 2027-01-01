@@ -14,12 +14,15 @@ import Rooms from './pages/Rooms'
 import Customers from './pages/Customers'
 import Reservations from './pages/Reservations'
 import Availability from './pages/Availability'
+import Password from './pages/Password'
+import Permissions from './pages/Permissions'
 import ProtectedRoute from './components/ProtectedRoute'
 
 // Front desk lands on bookings, everyone else on the dashboard
 function Home() {
   const { user } = useAuth()
-  return <Navigate to={user?.role === 'receptionist' ? '/reservations' : '/dashboard'} replace />
+  const start = user?.role === 'receptionist' ? '/reservations' : user?.role === 'housekeeping' ? '/room-map' : '/dashboard'
+  return <Navigate to={start} replace />
 }
 
 function App() {
@@ -29,6 +32,8 @@ function App() {
         <ToastProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<Password />} />
+            <Route path="/reset-password" element={<Password reset />} />
             <Route path="/" element={
               <ProtectedRoute>
                 <Layout />
@@ -44,6 +49,7 @@ function App() {
               <Route path="quotes" element={<Quotes />} />
               <Route path="reports" element={<Reports />} />
               <Route path="help" element={<Help />} />
+              <Route path="permissions" element={<Permissions />} />
               {resources.map((r) => (
                 <Route key={r.path} path={r.path} element={<Resource key={r.path} config={r} />} />
               ))}

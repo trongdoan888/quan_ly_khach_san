@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { t, lang, switchLanguage } from '../i18n';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 
@@ -12,6 +12,13 @@ const Login: React.FC = () => {
   const { addToast } = useToast();
   const navigate = useNavigate();
 
+  React.useEffect(() => {
+    if (sessionStorage.getItem('expired')) {
+      sessionStorage.removeItem('expired');
+      addToast('error', t('Your session has expired.'));
+    }
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -20,7 +27,8 @@ const Login: React.FC = () => {
       addToast('success', t('Login successful!'));
       navigate('/');
     } catch (error: any) {
-      addToast('error', error.response?.data?.detail || t('Login failed. Please try again.'));
+      const detail = error.response?.data?.detail;
+      addToast('error', detail ? t(detail) : t('Login failed. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -56,6 +64,7 @@ const Login: React.FC = () => {
           <button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? t('Signing in…') : t('Sign in')}
           </button>
+          <p style={{ marginTop: '0.75rem' }}><Link to="/forgot-password">{t('Forgot password?')}</Link></p>
           <p style={{ color: 'var(--text-light)', marginTop: '1.25rem', fontSize: '0.8125rem' }}>
             {t('Accounts are created by your administrator.')}
           </p>

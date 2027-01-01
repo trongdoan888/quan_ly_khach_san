@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import { roomService, Room, RoomType } from '../services/roomService';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
+import { can } from '../services/can';
 
 const Rooms: React.FC = () => {
   
@@ -18,7 +19,7 @@ const Rooms: React.FC = () => {
   });
   const { addToast } = useToast();
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = can(user, 'resources', true);
 
 
   const [formData, setFormData] = useState({
@@ -27,7 +28,7 @@ const Rooms: React.FC = () => {
     floor: 1,
     capacity: 2,
     price_per_night: 100,
-    status: 'available' as 'available' | 'occupied' | 'maintenance',
+    status: 'available' as Room['status'],
     description: '',
   });
 
@@ -251,6 +252,8 @@ const Rooms: React.FC = () => {
                 <option value="available">{t('Available')}</option>
                 <option value="occupied">{t('Occupied')}</option>
                 <option value="maintenance">{t('Maintenance')}</option>
+                <option value="dirty">{t('dirty')}</option>
+                <option value="cleaning">{t('cleaning')}</option>
               </select>
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -428,6 +431,8 @@ const Rooms: React.FC = () => {
                     <option value="available">{t('Available')}</option>
                     <option value="occupied">{t('Occupied')}</option>
                     <option value="maintenance">{t('Maintenance')}</option>
+                <option value="dirty">{t('dirty')}</option>
+                <option value="cleaning">{t('cleaning')}</option>
                   </select>
                 </div>
                 <div className="form-group">

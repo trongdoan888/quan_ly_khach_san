@@ -27,7 +27,11 @@ const vietnamese: Record<string, [string, string[]]> = {
     'Users: tạo tài khoản, đổi vai trò, khóa tài khoản.',
     'OTA connections: cấu hình và bấm Pull now. Sync log để xem kết quả.',
     'Dynamic prices, Commission policies: giá và hoa hồng.',
+    'Permissions: chỉnh quyền từng vai trò. Business rules: phí, phụ thu, ngưỡng cảnh báo.',
   ]],
+  housekeeping: ['Buồng phòng', ['Sơ đồ phòng: bấm vào phòng để đổi trạng thái bẩn / đang dọn / sẵn sàng.']],
+  hr: ['Nhân sự', ['Báo cáo: hiệu suất và hoa hồng nhân viên, xuất CSV trả lương.', 'Nhật ký thao tác: theo dõi thao tác của nhân viên.']],
+  owner: ['Chủ khách sạn', ['Báo cáo và Chốt ngày: theo dõi doanh thu.', 'Yêu cầu phê duyệt: duyệt thay khi FOM vắng.']],
 };
 
 const english: Record<string, [string, string[]]> = {
@@ -55,7 +59,11 @@ const english: Record<string, [string, string[]]> = {
     'Users: create accounts, change roles, disable accounts.',
     'OTA connections: configure and Pull now. Check the Sync log.',
     'Dynamic prices and Commission policies: rates and fees.',
+    'Permissions: rights of each role. Business rules: fees, surcharges, alert thresholds.',
   ]],
+  housekeeping: ['Housekeeping', ['Room map: click a room to mark it dirty, cleaning or ready.']],
+  hr: ['Human resources', ['Reports: staff performance and payroll commission CSV.', 'Audit log: follow staff activity.']],
+  owner: ['Hotel owner', ['Reports and Daily close: follow revenue.', 'Approval requests: decide when the FOM is away.']],
 };
 
 const guides = lang === 'vi' ? vietnamese : english;

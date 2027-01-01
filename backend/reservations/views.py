@@ -1,7 +1,12 @@
 from rest_framework import generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
-from authentication.permissions import NotAccountant, ReadOnlyForAccountant
+from authentication.permissions import can
+from customers.models import Customer
+from django.utils import timezone
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework.exceptions import ValidationError
+import uuid
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters
@@ -11,11 +16,12 @@ from .models import Reservation
 from .serializers import ReservationSerializer, ReservationCreateSerializer, AvailabilitySerializer
 from rooms.models import Room
 from operations.models import BookingConflict
-from operations.services import apply_status, audit, free_rooms, notify
+from operations.services import (apply_status, audit, changes, check_discount, check_duplicate, free_rooms, notify,
+                                 send_confirmation, snapshot, surcharge_of)
 
 
 class ReservationListCreateView(generics.ListCreateAPIView):
-    permission_classes = [ReadOnlyForAccountant]
+    permission_classes = [can('reservations')]
     queryset = Reservation.objects.select_related('customer', 'room').all()
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = {'booking_status': ['exact'], 'room': ['exact'], 'customer': ['exact'], 'source': ['exact'],
@@ -30,23 +36,28 @@ class ReservationListCreateView(generics.ListCreateAPIView):
         return ReservationSerializer
     
     def perform_create(self, serializer):
-        reservation = serializer.save()
-        audit(self.request.user, 'create', reservation.pk)
-        notify('new_booking', f'New booking {reservation.pk} from {reservation.source}')
+        reservation = serializer.save(created_by=self.request.user)
+        announce(reservation, self.request.user)
 
 
 class ReservationDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [ReadOnlyForAccountant]
+    permission_classes = [can('reservations')]
     queryset = Reservation.objects.select_related('customer', 'room').all()
     serializer_class = ReservationSerializer
     lookup_field = 'reservation_number'
     
     def perform_update(self, serializer):
         old = serializer.instance.booking_status
+        old_price = serializer.instance.total_price
+        before = snapshot(serializer.instance)
         reservation = serializer.save()
         if reservation.booking_status != old:
             apply_status(reservation, reservation.booking_status)
-        audit(self.request.user, 'update', reservation.pk, f'{old} -> {reservation.booking_status}')
+            if reservation.booking_status == 'confirmed':
+                send_confirmation(reservation)
+        if reservation.total_price != old_price:
+            check_discount(reservation)
+        audit(self.request.user, 'update', reservation.pk, changes(before, snapshot(reservation)))
     
     def perform_destroy(self, instance):
         # Only admins can delete reservations
@@ -58,8 +69,52 @@ class ReservationDetailView(generics.RetrieveUpdateDestroyAPIView):
         audit(self.request.user, 'delete', number)
 
 
+def announce(reservation, user):
+    audit(user, 'create', reservation.pk)
+    notify('new_booking', f'New booking {reservation.pk} from {reservation.source}')
+    check_duplicate(reservation)
+    check_discount(reservation)
+    if reservation.booking_status == 'confirmed':
+        send_confirmation(reservation)
+
+
+@api_view(['POST'])
+@permission_classes([can('reservations')])
+def quick_booking(request):
+    """UC30: book a free room straight from the room map."""
+    try:
+        room = Room.objects.get(pk=request.data.get('room'))
+        nights = int(request.data.get('nights', 1))
+        check_in = datetime.strptime(request.data.get('check_in_date') or str(timezone.localdate()), '%Y-%m-%d').date()
+    except (Room.DoesNotExist, ValueError, TypeError):
+        raise ValidationError('Choose a room, a date and a number of nights.')
+    if not 1 <= nights <= 90 or check_in < timezone.localdate():
+        raise ValidationError('Use 1 to 90 nights, starting today or later.')
+    if request.data.get('customer'):
+        customer = Customer.objects.filter(pk=request.data['customer']).first()
+    else:
+        name = str(request.data.get('guest_name', '')).strip()[:200]
+        code = uuid.uuid4().hex[:12]
+        # A temporary profile, completed later on the Customers screen
+        customer = name and Customer.objects.create(
+            full_name=name, email=f'guest-{code}@no-email.invalid', phone='0000000000', address='-',
+            government_id_number=f'TEMP-{code}')
+    if not customer:
+        raise ValidationError('Enter the guest name.')
+    reservation = Reservation(
+        reservation_number=f'RES-{code if not request.data.get("customer") else uuid.uuid4().hex[:12]}'.upper(),
+        customer=customer, room=room, check_in_date=check_in, check_out_date=check_in + timedelta(days=nights),
+        number_of_guests=1, source='walk_in', created_by=request.user)
+    try:
+        reservation.save()
+    except DjangoValidationError as exc:
+        raise ValidationError(exc.message_dict)
+    announce(reservation, request.user)
+    return Response({'reservation_number': reservation.pk}, status=status.HTTP_201_CREATED)
+
+
 @api_view(['GET'])
-@permission_classes([NotAccountant])
+@permission_classes([can('rooms')])
 def check_availability(request):
     """
     Check room availability for given dates

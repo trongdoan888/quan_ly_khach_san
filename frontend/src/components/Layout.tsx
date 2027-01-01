@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { resources } from '../pages/resources';
 import Bell from './Bell';
+import { can } from '../services/can';
 
 // Thin line icons (24x24 path data)
 const ICONS: Record<string, string> = {
@@ -41,27 +42,32 @@ const Icon = ({ name }: { name: string }) => (
 );
 
 const GROUPS: [string, string[]][] = [
-  ['Overview', ['dashboard', 'reports']],
-  ['Front desk', ['reservations', 'room-map', 'rooms', 'availability', 'blockages', 'customers']],
-  ['Partners', ['quotes', 'contracts', 'allotments', 'conflicts']],
+  ['Overview', ['dashboard', 'reports', 'daily-close']],
+  ['Front desk', ['reservations', 'room-map', 'rooms', 'room-types', 'availability', 'blockages', 'customers', 'services']],
+  ['Partners', ['quotes', 'quotations', 'contracts', 'allotments', 'conflicts']],
   ['Finance', ['payments', 'invoices', 'commissions', 'pricing']],
-  ['System', ['ota', 'sync-logs', 'alerts', 'audit-logs', 'users', 'help']],
+  ['System', ['approvals', 'alerts', 'audit-logs', 'rules', 'users', 'permissions', 'ota', 'sync-logs', 'help']],
 ];
 
-const STAFF = ['receptionist', 'fom', 'sale', 'accountant'];
-const NO_ACCOUNTANT = ['receptionist', 'fom', 'sale'];
+// page: [label, permission module]. No module: everyone. Unknown module: admin only.
+const PAGES: Record<string, [string, string?]> = {
+  dashboard: ['Dashboard', 'reports'],
+  reservations: ['Reservations', 'reservations'],
+  'room-map': ['Room map', 'rooms'],
+  rooms: ['Rooms', 'rooms'],
+  availability: ['Availability', 'rooms'],
+  customers: ['Customers', 'customers'],
+  quotes: ['Price lookup', 'reservations'],
+  reports: ['Reports', 'reports'],
+  permissions: ['Permissions', 'users'],
+  help: ['Help'],
+  ...Object.fromEntries(resources.map((r) => [r.path, [r.title, r.module] as [string, string]])),
+};
 
-const PAGES: Record<string, { label: string; read: string[] }> = {
-  dashboard: { label: t('Dashboard'), read: STAFF },
-  reservations: { label: t('Reservations'), read: STAFF },
-  'room-map': { label: t('Room map'), read: NO_ACCOUNTANT },
-  rooms: { label: t('Rooms'), read: NO_ACCOUNTANT },
-  availability: { label: t('Availability'), read: NO_ACCOUNTANT },
-  customers: { label: t('Customers'), read: STAFF },
-  quotes: { label: t('Quotes'), read: STAFF },
-  reports: { label: t('Reports'), read: STAFF },
-  help: { label: t('Help'), read: STAFF },
-  ...Object.fromEntries(resources.map((r) => [r.path, { label: r.title, read: r.read }])),
+// new pages share the icon of a related one
+const ALIAS: Record<string, string> = {
+  'daily-close': 'reports', 'room-types': 'rooms', services: 'invoices', quotations: 'contracts',
+  approvals: 'alerts', rules: 'blockages', permissions: 'users',
 };
 
 const Layout: React.FC = () => {
@@ -69,9 +75,10 @@ const Layout: React.FC = () => {
   const { addToast } = useToast();
   const [collapsed, setCollapsed] = useState(false);
   const role = user?.role || '';
-  const visible = (path: string) => role === 'admin' || PAGES[path].read.includes(role);
+  const visible = (path: string) => !PAGES[path][1] || can(user, PAGES[path][1]!);
 
   const handleLogout = async () => {
+    if (!confirm(t('Sign out now?'))) return;
     try {
       await logout();
       addToast('success', t('Logged out successfully'));
@@ -92,9 +99,9 @@ const Layout: React.FC = () => {
             <div key={title}>
               <div className="nav-title">{t(title)}</div>
               {paths.filter(visible).map((path) => (
-                <NavLink key={path} to={`/${path}`} title={t(PAGES[path].label)}>
-                  <Icon name={path} />
-                  <span>{t(PAGES[path].label)}</span>
+                <NavLink key={path} to={`/${path}`} title={t(PAGES[path][0])}>
+                  <Icon name={ALIAS[path] || path} />
+                  <span>{t(PAGES[path][0])}</span>
                 </NavLink>
               ))}
             </div>
@@ -117,7 +124,7 @@ const Layout: React.FC = () => {
             <Icon name="menu" />
           </button>
           <time>{new Date().toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
-          {['admin', 'receptionist', 'fom', 'accountant'].includes(role) && <Bell />}
+          {can(user, 'alerts') && <Bell />}
           <button className="icon-btn lang" onClick={switchLanguage} title="Tiếng Việt / English">
             {lang === 'vi' ? 'EN' : 'VI'}
           </button>

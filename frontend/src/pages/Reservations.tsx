@@ -8,6 +8,8 @@ import { roomService, Room } from '../services/roomService';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 import { errorText } from './Resource';
+import { useSearchParams } from 'react-router-dom';
+import { can } from '../services/can';
 
 const NEXT: Partial<Record<BookingStatus, [BookingStatus, string][]>> = {
   pending: [['confirmed', 'Confirm'], ['cancelled', 'Cancel']],
@@ -26,10 +28,14 @@ const Reservations: React.FC = () => {
     status: '',
     customer: '',
     room: '',
+    source: '',
+    arrival: '',
   });
+  const [params] = useSearchParams();
   const { addToast } = useToast();
   const { user } = useAuth();
-  const canEdit = user?.role !== 'accountant';
+  const canEdit = can(user, 'reservations', true);
+  const approver = user?.role === 'admin' || user?.role === 'fom';
 
   const [formData, setFormData] = useState({
     customer: '',
@@ -40,14 +46,20 @@ const Reservations: React.FC = () => {
     booking_status: 'pending' as BookingStatus,
     source: 'walk_in',
     contract: null as number | null,
+    extra_adults: 0,
+    extra_children: 0,
+    extra_beds: 0,
+    airport_transfer: '',
   });
   const [contracts, setContracts] = useState<any[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(params.get('search') || '');
   const emptyGuest = { full_name: '', email: '', phone: '', address: '', government_id_number: '' };
   const [guest, setGuest] = useState<typeof emptyGuest | null>(null);
 
   useEffect(() => {
-    fetchReservations();
+    // links from the room map and the customer list arrive with ?search= or ?customer=
+    const linked = Object.fromEntries(params);
+    fetchReservations(linked);
     fetchCustomers();
     if (canEdit) {
       fetchRooms();
@@ -55,10 +67,10 @@ const Reservations: React.FC = () => {
     }
   }, []);
 
-  const fetchReservations = async () => {
+  const fetchReservations = async (query?: Record<string, string>) => {
     try {
       setLoading(true);
-      const data = await reservationService.getReservations();
+      const data = await reservationService.getReservations(query);
       setReservations(data.results);
     } catch (error) {
       addToast('error', t('Failed to load reservations'));
@@ -92,6 +104,8 @@ const Reservations: React.FC = () => {
       if (filters.status) params.booking_status = filters.status;
       if (filters.customer) params.customer = filters.customer;
       if (filters.room) params.room = filters.room;
+      if (filters.source) params.source = filters.source;
+      if (filters.arrival) params.check_in_date = filters.arrival;
       if (search) params.search = search;
       
       const data = await reservationService.getReservations(params);
@@ -104,7 +118,8 @@ const Reservations: React.FC = () => {
   };
 
   const handleClearFilters = () => {
-    setFilters({ status: '', customer: '', room: '' });
+    setFilters({ status: '', customer: '', room: '', source: '', arrival: '' });
+    setSearch('');
     fetchReservations();
   };
 
@@ -119,6 +134,10 @@ const Reservations: React.FC = () => {
       booking_status: reservation.booking_status,
       source: reservation.source,
       contract: reservation.contract,
+      extra_adults: reservation.extra_adults,
+      extra_children: reservation.extra_children,
+      extra_beds: reservation.extra_beds,
+      airport_transfer: reservation.airport_transfer,
     });
     setShowModal(true);
   };
@@ -139,11 +158,35 @@ const Reservations: React.FC = () => {
     }
   };
 
+  const requestApproval = async (reservation: Reservation, kind: 'cancel' | 'discount') => {
+    const amount = kind === 'discount' ? window.prompt(t('New total price')) : undefined;
+    if (amount === null) return;
+    const reason = window.prompt(t('reason'));
+    if (!reason) return;
+    try {
+      await api.post('/approvals/', { kind, target: reservation.reservation_number, reason, amount });
+      addToast('success', t('Sent for approval'));
+    } catch (error: any) {
+      addToast('error', errorText(error));
+    }
+  };
+
   const changeStatus = async (reservation: Reservation, booking_status: BookingStatus) => {
+    const extra: Record<string, string> = {};
+    if (booking_status === 'cancelled' || booking_status === 'no_show') {
+      const fee = reservation.cancel_fee_if_cancelled;
+      if (booking_status === 'cancelled') {
+        const reason = window.prompt(`${t('Cancellation fee')}: ${fee}. ${t('reason')}:`);
+        if (!reason) return;
+        extra.cancel_reason = reason;
+      } else if (!confirm(t('Mark as no-show?'))) return;
+    }
+    if (booking_status === 'confirmed' && Number(reservation.paid) <= 0
+      && !confirm(t('No deposit has been recorded. Confirm anyway?'))) return;
     try {
       await reservationService.updateReservation(reservation.reservation_number, {
         customer: reservation.customer, room: reservation.room, check_in_date: reservation.check_in_date,
-        check_out_date: reservation.check_out_date, number_of_guests: reservation.number_of_guests, booking_status,
+        check_out_date: reservation.check_out_date, number_of_guests: reservation.number_of_guests, booking_status, ...extra,
       });
       addToast('success', `${t('Booking updated')}: ${t(booking_status)}`);
       fetchReservations();
@@ -279,6 +322,17 @@ const Reservations: React.FC = () => {
                 ))}
               </select>
             </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">{t('Source')}</label>
+              <select className="form-select" value={filters.source} onChange={(e) => setFilters({ ...filters, source: e.target.value })}>
+                <option value="">{t('All sources')}</option>
+                {SOURCES.map((s) => <option key={s} value={s}>{t(s)}</option>)}
+              </select>
+            </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">{t('Check-in Date')}</label>
+              <input type="date" className="form-input" value={filters.arrival} onChange={(e) => setFilters({ ...filters, arrival: e.target.value })} />
+            </div>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <button className="btn btn-primary" onClick={handleFilter}>
                 {t('Filter')}
@@ -306,13 +360,14 @@ const Reservations: React.FC = () => {
                 <th>{t('Status')}</th>
                 <th>{t('Source')}</th>
                 <th>{t('Total')}</th>
+                <th>{t('Balance')}</th>
                 <th>{t('Actions')}</th>
               </tr>
             </thead>
             <tbody>
               {reservations.length === 0 ? (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', padding: '2rem' }}>
+                  <td colSpan={11} style={{ textAlign: 'center', padding: '2rem' }}>
                     <div className="empty-state">
                       <div className="empty-state-icon">📅</div>
                       <div className="empty-state-text">{t('No reservations found')}</div>
@@ -331,7 +386,8 @@ const Reservations: React.FC = () => {
                     <td>{reservation.number_of_guests}</td>
                     <td>{getStatusBadge(reservation.booking_status)}</td>
                     <td>{t(reservation.source)}</td>
-                    <td>{reservation.total_price}</td>
+                    <td>{reservation.total_price}{Number(reservation.surcharge) > 0 && <small> + {reservation.surcharge}</small>}</td>
+                    <td>{reservation.balance}</td>
                     <td>
                       <div style={{ display: canEdit ? 'flex' : 'none', gap: '0.5rem', flexWrap: 'wrap' }}>
                         {NEXT[reservation.booking_status]?.map(([status, label], index) => (
@@ -339,6 +395,12 @@ const Reservations: React.FC = () => {
                             {t(label)}
                           </button>
                         ))}
+                        {reservation.booking_status === 'checked_in' && (approver
+                          ? <button className="btn btn-sm btn-secondary" onClick={() => changeStatus(reservation, 'cancelled')}>{t('Cancel')}</button>
+                          : <button className="btn btn-sm btn-secondary" onClick={() => requestApproval(reservation, 'cancel')}>{t('Request cancellation')}</button>)}
+                        {!approver && ['pending', 'confirmed', 'checked_in'].includes(reservation.booking_status) && (
+                          <button className="btn btn-sm btn-secondary" onClick={() => requestApproval(reservation, 'discount')}>{t('Request discount')}</button>
+                        )}
                         <button
                           className="btn btn-sm btn-secondary"
                           onClick={() => handleEdit(reservation)}
@@ -455,6 +517,21 @@ const Reservations: React.FC = () => {
                     required
                     min="1"
                   />
+                </div>
+                <div className="grid grid-cols-4" style={{ gap: '1rem' }}>
+                  {([['extra_adults', 'Extra adults'], ['extra_children', 'Extra children'], ['extra_beds', 'Extra beds']] as const).map(([key, label]) => (
+                    <div className="form-group" key={key}>
+                      <label className="form-label">{t(label)}</label>
+                      <input type="number" min="0" className="form-input" value={formData[key]} onChange={(e) => setFormData({ ...formData, [key]: Number(e.target.value) })} />
+                    </div>
+                  ))}
+                  <div className="form-group">
+                    <label className="form-label">{t('Airport transfer')}</label>
+                    <select className="form-select" value={formData.airport_transfer} onChange={(e) => setFormData({ ...formData, airport_transfer: e.target.value })}>
+                      <option value="">{t('None')}</option>
+                      {['pickup4', 'dropoff4', 'pickup7', 'dropoff7'].map((v) => <option key={v} value={v}>{t(v)}</option>)}
+                    </select>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2" style={{ gap: '1rem' }}>
                   <div className="form-group">

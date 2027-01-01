@@ -163,6 +163,13 @@ EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='no-reply@hotel.local')
 
+# Keep this stable: government IDs cannot be read back with a different key
+FIELD_ENCRYPTION_KEY = config('FIELD_ENCRYPTION_KEY', default='') or SECRET_KEY
+BEDS24_API_URL = config('BEDS24_API_URL', default='https://api.beds24.com/v2')
+FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:3000')
+PASSWORD_RESET_TIMEOUT = 3600
+MEDIA_ROOT = BASE_DIR / 'media'
+
 VAT_RATE = config('VAT_RATE', default=10, cast=float)
 
 # CORS Configuration
